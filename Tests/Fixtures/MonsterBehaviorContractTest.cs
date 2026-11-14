@@ -22,6 +22,8 @@ public partial class MonsterBehaviorContractTest : Node
         try
         {
             GameRoot game = GetNode<GameRoot>("Game");
+            // 保持同点追击断言，死亡由独立夹具验证。
+            game.Death.ProcessMode = ProcessModeEnum.Disabled;
             MonsterController monster = GetNode<MonsterController>("Game/World/Monsters/MainMonster");
             PlayerController player = game.World.Player;
             CorridorArea corridor1 = (CorridorArea)game.World.Areas["corridor_1"];

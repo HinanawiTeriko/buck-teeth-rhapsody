@@ -11,9 +11,9 @@ dotnet build nago-gamejam.csproj
 godot-mono --path .
 ```
 
-**A / D、← / →** 横向移动，**F** 交互。角色使用 `Player.tscn` 中预置的 `AnimatedSprite2D` 与 `player_walk_Sheet.png` 序列帧：行走动画名为 `walk`，30 帧、30 FPS 循环；待机动画名为 `idle`，目前为 1 帧占位。素材默认朝右，向左移动仅设置 `FlipH`，停止和切换区域后保留朝向；精灵位置、缩放和碰撞保持编辑器中的配置。移动速度 420 像素／秒，交互距离 110 像素。游戏画面已移除上一轮所有说明文字、操作顶栏、交互提示、房间标签、占位门图形及交互描边；走廊素材中原有的门牌与文字保留。
+**A / D、← / →** 横向移动，按住 **Shift** 并移动可跑步，**F** 交互。玩家行走与跑步分别播放 `walk` 和 `run`，默认移动速度分别为 420 和 840 世界像素／秒，跑速随 `MoveSpeed` 保持两倍。静止时播放 `idle`。静止满 2 秒后播放一次 `special_idle`，播完回到 `idle`。首次触发后，玩家须再次实际跑动，再停止 2 秒，才能再次触发。
 
-动画在 `AnimatedSprite2D → SpriteFrames` 中编辑，`PlayerController.WalkAnimation` 和 `IdleAnimation` 分别配置行走与待机动画名。发生实际位移时播放 `walk`，停止后切换 `idle`；后续可直接替换或扩充 idle 帧资源。若移除待机序列，代码仍可回退到行走动画第 1 帧。帧率和循环沿用资源配置，代码不会每帧重新起播。精灵尺寸由帧大小和场景中的缩放共同决定；`StandingHeight = 600` 是镜头防裁切的高度包络，不会强制改变精灵、碰撞或由地板决定的脚底位置。
+动画资源在 `Player.tscn → AnimatedSprite2D → SpriteFrames` 中配置。缺少可用的待机帧时，角色显示行走首帧。角色精灵、碰撞和地板高度沿用场景配置，`StandingHeight` 用于镜头取景。探索画面保留素材中原有的门牌与文字。
 
 ## 走廊与蒙版
 
@@ -58,7 +58,7 @@ game.VisibilityMask.SetMaskProfile("max");
 
 `Scenes/UI/DialogueBox.tscn` 是独立对话框场景。`DialoguePanel` 支持传入本次会话文本、运行时替换当前台词或追加台词；默认暂停场景树，也可以通过 `DialoguePausePolicy` 切换为只占用输入或允许世界继续运行。剧情文本资源放在 `Resources/Story/`。
 
-`Scenes/Actors/Monster.tscn` 使用 `AnimatedSprite2D` 和可替换的 SpriteFrames。把任意数量的 `Scenes/World/MonsterPatrolMarker.tscn` 放到正式区域后，怪物会按 group 动态发现标记；巡逻／追击速度、仇恨距离、脱战距离、动画键和区域切换等待都可以在 Inspector 调整。
+`Scenes/Actors/Monster.tscn` 使用 `AnimatedSprite2D` 和可替换的 SpriteFrames。把任意数量的 `Scenes/World/MonsterPatrolMarker.tscn` 放到正式区域后，怪物会按 group 动态发现标记；巡逻／追击速度、仇恨距离、脱战距离、动画键和区域切换等待都可以在 Inspector 调整。怪物巡逻时播放 `walk`，追击时播放 `run`，默认 `ChaseSpeed` 为 600 世界像素／秒。
 
 玩家过门或上下楼时，只有同区、画面内且正在追击玩家的怪物才会沿玩家刚使用的入口跟随。玩家淡入淡出期间冻结怪物，过场结束后怪物才走向源入口，等待 `TransitionFollowDelay`，再从目标入口中心进入并按索敌范围重新确认仇恨。玩家提前折返时，怪物留在同区继续追击。三档技能的强制锁定仍是独立的瞬移效果。
 
@@ -71,6 +71,12 @@ godot-mono --path . res://Tests/MonsterDialogueTest.tscn
 ```
 
 运行后会加载主场景中的示例怪物，并由测试夹具把蓝色的 `TestDialogueObject` 临时加入一楼走廊起始段。走到物体附近按 F，即可逐句测试 [Resources/Story/TestDialogue.tres](Resources/Story/TestDialogue.tres) 中的对话；测试物体不会写回正式地图。
+
+## 被怪物追上
+
+玩家和怪物在同一区域、碰撞形状重叠时，游戏进入死亡流程并停止操作。画面在 1 秒内淡至全黑，再播放一次死亡影片。影片槽留空或影片播放完毕时保持黑屏。
+
+在 `Scenes/Game.tscn` 中选中 `Death` 节点，在 Inspector 的 `DeathVideoStream` 中指定视频资源。Godot 内置支持 Ogg Theora（`.ogv`）。可先把 MP4 源片转为 `.ogv`，再把影片放入项目并拖到资源槽。直接使用 MP4 需要提供兼容的 GDExtension 解码器。[Godot 视频格式与转换说明](https://docs.godotengine.org/en/stable/tutorials/animation/playing_videos.html)
 
 ## 房间与入口编辑
 

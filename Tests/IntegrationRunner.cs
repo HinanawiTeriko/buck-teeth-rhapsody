@@ -32,6 +32,8 @@ public partial class IntegrationRunner : Node
     public override void _Ready()
     {
         _game = GetNode<GameRoot>("Game");
+        // 导航测试可把玩家和怪物放在同一位置，死亡由独立夹具验证。
+        _game.Death.ProcessMode = ProcessModeEnum.Disabled;
         _playerSpriteTransform = _game.World.Player.Sprite.Transform;
         _playerCollisionTransform = _game.World.Player.GetNode<CollisionShape2D>("CollisionShape2D").Transform;
         AnimatedSprite2D sprite = _game.World.Player.Sprite;
