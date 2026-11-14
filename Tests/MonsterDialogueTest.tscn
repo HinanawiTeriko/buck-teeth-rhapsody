@@ -1,13 +1,12 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="PackedScene" path="res://Scenes/Game.tscn" id="1_game"]
-[ext_resource type="PackedScene" path="res://Tests/Fixtures/TestDialogueObject.tscn" id="2_dialogue"]
+[ext_resource type="Script" path="res://Tests/Fixtures/MonsterDialogueTestRunner.cs" id="1_runner"]
+[ext_resource type="PackedScene" path="res://Scenes/Game.tscn" id="2_game"]
+[ext_resource type="PackedScene" path="res://Tests/Fixtures/TestDialogueObject.tscn" id="3_dialogue"]
 
 [node name="MonsterDialogueTest" type="Node"]
+script = ExtResource("1_runner")
+DialogueFixture = ExtResource("3_dialogue")
+DialoguePosition = Vector2(560, 926.4108)
 
-[node name="Game" parent="." instance=ExtResource("1_game")]
-
-[node name="TestDialogueObject" parent="Game/World/Floors/Floor1/Corridor1" instance=ExtResource("2_dialogue")]
-position = Vector2(560, 926.4108)
-z_index = 11
-ShowFocusOutline = false
+[node name="Game" parent="." instance=ExtResource("2_game")]

@@ -85,18 +85,17 @@ public partial class WorldController : Node2D, IWorldService
         using (var linked = CancellationTokenSource.CreateLinkedTokenSource(_state.Lifetime, cancellationToken))
         {
             _interactions.ClearFocus();
-            PrepareMonsterTransitions();
+            WorldAreaBase destination = _areas[areaId];
+            destination.TryGetSpawn(spawnId, out Vector2 destinationSpawn);
+            PrepareMonsterTransitions(areaId, spawnId, destinationSpawn);
             bool completed = false;
             try
             {
                 await _transition.FadeToAsync(1, linked.Token);
-                WorldAreaBase destination = _areas[areaId];
-                destination.TryGetSpawn(spawnId, out Vector2 spawn);
-                Activate(destination, spawn);
+                Activate(destination, destinationSpawn);
                 // 区域碰撞通过 SetDeferred 修改；等物理帧刷新后再恢复探索，避免旧重叠数据误选门。
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 linked.Token.ThrowIfCancellationRequested();
-                ScheduleMonsterTransitions();
                 await _transition.FadeToAsync(0, linked.Token);
                 completed = true;
                 return true;
@@ -104,6 +103,7 @@ public partial class WorldController : Node2D, IWorldService
             finally
             {
                 if (!completed) CancelPendingMonsterTransitions();
+                else _transitionMonsters.Clear();
                 // 无论完成、取消或异常，都不能留下全屏遮挡。
                 _transition.Clear();
             }
@@ -112,41 +112,30 @@ public partial class WorldController : Node2D, IWorldService
 
     /// <summary>
     /// 在区域切换开始前按最终画布位置判断怪物是否仍在屏幕内。
-    /// 只消费场景中已经存在的 MonsterController，不创建或移动任何正式内容节点。
+    /// 屏幕内的怪物沿本次使用的源门／楼梯走到目标入口；不创建或移动任何正式内容节点。
     /// </summary>
-    private void PrepareMonsterTransitions()
+    private void PrepareMonsterTransitions(string destinationAreaId, string destinationSpawnId, Vector2 destinationSpawn)
     {
         _transitionMonsters.Clear();
+        PortalInteractable? sourcePortal = CurrentArea?.GetInteractables().OfType<PortalInteractable>()
+            .FirstOrDefault(portal => portal.TargetAreaId == destinationAreaId
+                && portal.TargetSpawnId == destinationSpawnId);
+
         foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
         {
             if (node is not MonsterController monster || !GodotObject.IsInstanceValid(monster)) continue;
             bool visible = IsMonsterOnScreen(monster);
-            monster.NotifyAreaTransition(visible);
-            if (visible && monster.IsTransitionFollowPending) _transitionMonsters.Add(monster);
-        }
-    }
-
-    /// <summary>区域激活和物理刷新完成后开始各怪物自己的追入延迟。</summary>
-    private void ScheduleMonsterTransitions()
-    {
-        foreach (MonsterController monster in _transitionMonsters.ToArray())
-        {
-            if (!GodotObject.IsInstanceValid(monster)) continue;
-            float delay = Mathf.Max(0, monster.TransitionFollowDelay);
-            if (delay <= 0)
+            if (!visible || sourcePortal == null)
             {
-                monster.ForceLockToTarget(true);
+                monster.NotifyAreaTransition(false);
                 continue;
             }
 
-            SceneTreeTimer timer = GetTree().CreateTimer(delay);
-            timer.Timeout += () =>
-            {
-                if (GodotObject.IsInstanceValid(monster) && monster.IsTransitionFollowPending)
-                    monster.ForceLockToTarget(true);
-            };
+            if (monster.BeginPortalTransition(sourcePortal.InteractionPosition, destinationSpawn))
+                _transitionMonsters.Add(monster);
+            else
+                monster.NotifyAreaTransition(false);
         }
-        _transitionMonsters.Clear();
     }
 
     /// <summary>切换取消或异常时恢复仍在等待的怪物，避免残留 TransitionWaiting 状态。</summary>

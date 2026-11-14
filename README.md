@@ -60,6 +60,8 @@ game.VisibilityMask.SetMaskProfile("max");
 
 `Scenes/Actors/Monster.tscn` 使用 `AnimatedSprite2D` 和可替换的 SpriteFrames。把任意数量的 `Scenes/World/MonsterPatrolMarker.tscn` 放到正式区域后，怪物会按 group 动态发现标记；巡逻／追击速度、仇恨距离、脱战距离、动画键和区域切换等待都可以在 Inspector 调整。当前只在主场景起始走廊放置了示例怪物和示例标记，其他正式区域的布局仍由设计负责人在编辑器中决定。
 
+跨房间和跨楼层使用同一套追击流程：玩家进入门或楼梯后，屏幕内且仍锁定玩家的怪物先走到本次使用的源门／楼梯，等待 `TransitionFollowDelay`，再从目标入口进入并继续追击；屏幕外的怪物立即脱战。技能三档的强制锁定仍是独立的瞬移效果。
+
 当前主场景已经放入一个可直接观察的示例怪物：`World/Monsters/MainMonster`。示例巡逻标记位于 `World/Monsters/PatrolMarkers/Marker01`、`Marker02`、`Marker03`，路线值都是 `corridor_1_demo`。要增加标记，在 `PatrolMarkers` 下实例化 `Scenes/World/MonsterPatrolMarker.tscn`，设置相同的 `RouteId` 和唯一 `Order`，然后拖动节点位置即可；要做另一条路线，使用新的 `RouteId`，并把对应怪物的 `PatrolRouteId` 改成同一个值。
 
 对话和怪物的单场景测试入口是 `Tests/MonsterDialogueTest.tscn`：
@@ -68,7 +70,7 @@ game.VisibilityMask.SetMaskProfile("max");
 godot-mono --path . res://Tests/MonsterDialogueTest.tscn
 ```
 
-运行后会加载主场景中的示例怪物，并在一楼走廊起始段放置蓝色的 `TestDialogueObject`。走到物体附近按 F，即可逐句测试 [Resources/Story/TestDialogue.tres](Resources/Story/TestDialogue.tres) 中的对话。
+运行后会加载主场景中的示例怪物，并由测试夹具把蓝色的 `TestDialogueObject` 临时加入一楼走廊起始段。走到物体附近按 F，即可逐句测试 [Resources/Story/TestDialogue.tres](Resources/Story/TestDialogue.tres) 中的对话；测试物体不会写回正式地图。
 
 ## 房间与入口编辑
 

@@ -6,8 +6,7 @@ namespace Nago.Monsters;
 /// <summary>
 /// 可集成到世界场景的基础怪物控制器。
 /// 巡逻标记从 SceneTree 的 MonsterPatrolMarker 类型组动态发现，追击和脱战距离、速度、
-/// 区域切换延迟均由 Inspector 配置。WorldController 后续可调用 NotifyAreaTransition，
-/// 不需要修改怪物的巡逻实现即可加入跨房间追踪策略。
+/// 区域切换延迟均由 Inspector 配置。WorldController 会把房间门和楼梯统一接成“走到源入口→目标入口进入”的追击流程。
 /// </summary>
 [GlobalClass]
 public partial class MonsterController : CharacterBody2D
@@ -44,6 +43,8 @@ public partial class MonsterController : CharacterBody2D
     [Export] public StringName IdleAnimation { get; set; } = "idle";
     /// <summary>动画资源的移动键；后续可在 Monster.tscn 中替换 SpriteFrames。</summary>
     [Export] public StringName WalkAnimation { get; set; } = "walk";
+    /// <summary>动画资源的奔跑键；后续可在 Monster.tscn 中替换 SpriteFrames。</summary>
+    [Export] public StringName RunAnimation { get; set; } = "run";
 
     public MonsterState State { get; private set; } = MonsterState.Idle;
     public AnimatedSprite2D Sprite { get; private set; } = null!;
@@ -56,6 +57,8 @@ public partial class MonsterController : CharacterBody2D
     private int _markerIndex = -1;
     private int _patrolDirection = 1;
     private float _transitionRemaining;
+    private Vector2 _transitionPortalPosition;
+    private Vector2 _transitionArrivalPosition;
     private CollisionShape2D? _collision;
 
     public override void _Ready()
@@ -94,6 +97,28 @@ public partial class MonsterController : CharacterBody2D
     public override void _PhysicsProcess(double delta)
     {
         float step = Mathf.Max(0, (float)delta);
+        if (State == MonsterState.TransitionToPortal)
+        {
+            if (GlobalPosition.DistanceTo(_transitionPortalPosition) <= Mathf.Max(0, MarkerArrivalDistance))
+            {
+                Velocity = Vector2.Zero;
+                PlayIdleAnimation();
+                if (_transitionRemaining <= 0)
+                {
+                    CompletePortalTransition();
+                }
+                else
+                {
+                    SetState(MonsterState.TransitionWaiting);
+                }
+            }
+            else
+            {
+                MoveTowards(_transitionPortalPosition, Mathf.Max(0, ChaseSpeed));
+            }
+            return;
+        }
+
         if (State == MonsterState.TransitionWaiting)
         {
             Velocity = Vector2.Zero;
@@ -101,8 +126,7 @@ public partial class MonsterController : CharacterBody2D
             PlayIdleAnimation();
             if (_transitionRemaining <= 0)
             {
-                SetState(MonsterState.Chasing);
-                EmitSignal(SignalName.TransitionFollowRequested);
+                CompletePortalTransition();
             }
             return;
         }
@@ -172,6 +196,28 @@ public partial class MonsterController : CharacterBody2D
         _transitionRemaining = Mathf.Max(0, TransitionFollowDelay);
         SetState(_transitionRemaining <= 0 ? MonsterState.Chasing : MonsterState.TransitionWaiting);
         if (_transitionRemaining <= 0) EmitSignal(SignalName.TransitionFollowRequested);
+    }
+
+    /// <summary>
+    /// 让仍在追击的怪物沿当前区域走到本次使用的门或楼梯，再从目标入口进入。
+    /// 房间门、楼梯和跨楼层入口共用这条流程；不会把怪物直接放到玩家附近。
+    /// </summary>
+    public bool BeginPortalTransition(Vector2 portalPosition, Vector2 arrivalPosition)
+    {
+        if (State != MonsterState.Chasing || Target == null) return false;
+        _transitionPortalPosition = portalPosition;
+        _transitionArrivalPosition = arrivalPosition;
+        _transitionRemaining = Mathf.Max(0, TransitionFollowDelay);
+        SetState(MonsterState.TransitionToPortal);
+        return true;
+    }
+
+    private void CompletePortalTransition()
+    {
+        GlobalPosition = _transitionArrivalPosition;
+        Velocity = Vector2.Zero;
+        SetState(MonsterState.Chasing);
+        EmitSignal(SignalName.TransitionFollowRequested);
     }
 
     /// <summary>显式指定目标，供 WorldController 或怪物管理器在场景集成时注入。</summary>
@@ -271,8 +317,8 @@ public partial class MonsterController : CharacterBody2D
         bool moving = Velocity.LengthSquared() > 0.01f;
         if (moving && Sprite != null)
         {
-            Sprite.FlipH = Velocity.X < 0;
-            PlayAnimation(WalkAnimation);
+            Sprite.FlipH = Velocity.X > 0;
+            PlayAnimation(RunAnimation);
         }
         else PlayIdleAnimation();
     }

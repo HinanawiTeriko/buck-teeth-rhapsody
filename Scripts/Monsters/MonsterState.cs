@@ -6,6 +6,7 @@ public enum MonsterState
     Idle,
     Patrolling,
     Chasing,
+    TransitionToPortal,
     TransitionWaiting,
 }
 
