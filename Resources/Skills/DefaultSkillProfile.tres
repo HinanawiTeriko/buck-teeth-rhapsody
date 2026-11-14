@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillProfile.cs" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+ToggleActionName = "skill_toggle"
+ToggleKey = 76
+MaxEnergy = 100.0
+EnergyRegenPerSecond = 12.0
+EnergyDrainPerSecond = 5.0
+TierTwoAfterSeconds = 5.0
+TierThreeAfterSeconds = 12.0
+DefaultMaskProfileId = "min_plus"
+TierOneMaskProfileId = "min"
+TierThreeMaskProfileId = "max"
+TierTwoMonsterDetectionMultiplier = 1.5
+TierThreeMonsterDelaySeconds = 2.0
+TierThreeUsesMonsterMaxDetectionDistance = true
