@@ -1236,6 +1236,7 @@ z_index = 10
 collision_layer = 2
 motion_mode = 1
 script = ExtResource("script")
+metadata/_edit_horizontal_guides_ = [-527.0]
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1014587238]
 position = Vector2(0, -200)

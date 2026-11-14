@@ -13,9 +13,9 @@
 ```text
 DialogueData
 └── Lines
-    ├── DialogueLine { Speaker, Text }
-    ├── DialogueLine { Speaker, Text }
-    └── DialogueLine { Speaker, Text }
+	├── DialogueLine { Speaker, Text }
+	├── DialogueLine { Speaker, Text }
+	└── DialogueLine { Speaker, Text }
 ```
 
 正式剧情内容应放在这里，不要散落到场景或业务脚本中。

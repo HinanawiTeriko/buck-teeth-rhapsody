@@ -61,7 +61,6 @@ visible = false
 position = Vector2(0, 1440)
 
 [node name="Corridor2" parent="Floors/Floor2" unique_id=1476990778 instance=ExtResource("corridor_2")]
-visible = false
 
 [node name="RoomWC2" parent="Floors/Floor2" unique_id=823508695 instance=ExtResource("room_WC2")]
 visible = false
@@ -97,9 +96,9 @@ position = Vector2(360, 926.4108)
 
 [node name="MainMonster" parent="Monsters" unique_id=947358396 instance=ExtResource("monster")]
 z_index = 10
+position = Vector2(1200, 926.4108)
 collision_layer = 0
 collision_mask = 0
-position = Vector2(1200, 926.4108)
 PatrolRouteId = "corridor_1_demo"
 
 [node name="PatrolMarkers" type="Node2D" parent="Monsters" unique_id=1451187599]
