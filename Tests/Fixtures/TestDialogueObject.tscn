@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/DialogueInteractable.tscn" id="1_dialogue"]
+[ext_resource type="Resource" path="res://Resources/Story/TestDialogue.tres" id="2_text"]
+
+[node name="TestDialogueObject" instance=ExtResource("1_dialogue")]
+InteractionId = "test:dialogue_object"
+DisplayName = "测试对话物体"
+InteractionRadius = 140.0
+Dialogue = ExtResource("2_text")
+
+[node name="Visual" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-70, -150, 70, -150, 70, 0, -70, 0)
+color = Color(0.24, 0.62, 0.86, 1)

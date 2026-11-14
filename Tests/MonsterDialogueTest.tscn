@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Game.tscn" id="1_game"]
+[ext_resource type="PackedScene" path="res://Tests/Fixtures/TestDialogueObject.tscn" id="2_dialogue"]
+
+[node name="MonsterDialogueTest" type="Node"]
+
+[node name="Game" parent="." instance=ExtResource("1_game")]
+
+[node name="TestDialogueObject" parent="Game/World/Floors/Floor1/Corridor1" instance=ExtResource("2_dialogue")]
+position = Vector2(560, 926.4108)
+z_index = 11
+ShowFocusOutline = false

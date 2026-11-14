@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="1_data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="2_line"]
+
+[sub_resource type="Resource" id="DialogueLine_test_1"]
+script = ExtResource("2_line")
+Speaker = "测试物体"
+Text = "这是测试场景中的第一句对话。"
+
+[sub_resource type="Resource" id="DialogueLine_test_2"]
+script = ExtResource("2_line")
+Speaker = "测试物体"
+Text = "按 F 可以继续；对话期间默认暂停世界。"
+
+[sub_resource type="Resource" id="DialogueLine_test_3"]
+script = ExtResource("2_line")
+Speaker = "测试物体"
+Text = "你也可以在代码中运行时替换或追加文本。"
+
+[resource]
+script = ExtResource("1_data")
+Lines = Array[ExtResource("2_line")]([SubResource("DialogueLine_test_1"), SubResource("DialogueLine_test_2"), SubResource("DialogueLine_test_3")])

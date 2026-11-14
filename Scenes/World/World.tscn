@@ -1,115 +1,119 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene format=3 uid="uid://i80hgbns47lo"]
 
-[ext_resource type="Script" path="res://Scripts/World/WorldController.cs" id="script"]
-
-[ext_resource type="PackedScene" path="res://Scenes/Actors/Player.tscn" id="player"]
-
-[ext_resource type="PackedScene" path="res://Scenes/World/Corridor1.tscn" id="corridor_1"]
-
+[ext_resource type="PackedScene" uid="uid://bpbeb2psh06or" path="res://Scenes/World/Corridor1.tscn" id="corridor_1"]
 [ext_resource type="PackedScene" path="res://Scenes/World/Corridor2.tscn" id="corridor_2"]
-
-[ext_resource type="PackedScene" path="res://Scenes/World/Rooms/RoomWC1.tscn" id="room_WC1"]
-
-[ext_resource type="PackedScene" path="res://Scenes/World/Rooms/RoomWC2.tscn" id="room_WC2"]
-
-[ext_resource type="PackedScene" path="res://Scenes/World/Rooms/RoomBroadcast2.tscn" id="room_Broadcast2"]
-
+[ext_resource type="PackedScene" uid="uid://batsphr7vslcv" path="res://Scenes/Actors/Monster.tscn" id="monster"]
+[ext_resource type="PackedScene" path="res://Scenes/World/MonsterPatrolMarker.tscn" id="monster_marker"]
+[ext_resource type="PackedScene" uid="uid://cqhjobsl3r1db" path="res://Scenes/Actors/Player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room101.tscn" id="room_101"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room102.tscn" id="room_102"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room103.tscn" id="room_103"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room104.tscn" id="room_104"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room105.tscn" id="room_105"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room106.tscn" id="room_106"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room107.tscn" id="room_107"]
-
-[ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room201.tscn" id="room_201"]
-
+[ext_resource type="PackedScene" uid="uid://c73njiio73mxp" path="res://Scenes/World/Rooms/Room201.tscn" id="room_201"]
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room202.tscn" id="room_202"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room203.tscn" id="room_203"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room204.tscn" id="room_204"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room205.tscn" id="room_205"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room206.tscn" id="room_206"]
-
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/Room207.tscn" id="room_207"]
+[ext_resource type="PackedScene" path="res://Scenes/World/Rooms/RoomBroadcast2.tscn" id="room_Broadcast2"]
+[ext_resource type="PackedScene" path="res://Scenes/World/Rooms/RoomWC1.tscn" id="room_WC1"]
+[ext_resource type="PackedScene" path="res://Scenes/World/Rooms/RoomWC2.tscn" id="room_WC2"]
+[ext_resource type="Script" uid="uid://qlqn4myudjd8" path="res://Scripts/World/WorldController.cs" id="script"]
 
-[node name="World" type="Node2D"]
+[node name="World" type="Node2D" unique_id=1486993203]
 script = ExtResource("script")
 
-[node name="Floors" type="Node2D" parent="."]
+[node name="Floors" type="Node2D" parent="." unique_id=218215859]
 
+[node name="Floor1" type="Node2D" parent="Floors" unique_id=1564572151]
 
-[node name="Floor1" type="Node2D" parent="Floors"]
-position = Vector2(0.000000, 0.000000)
+[node name="Corridor1" parent="Floors/Floor1" unique_id=1068301311 instance=ExtResource("corridor_1")]
 
-[node name="Corridor1" parent="Floors/Floor1" instance=ExtResource("corridor_1")]
-visible = true
-
-[node name="RoomWC1" parent="Floors/Floor1" instance=ExtResource("room_WC1")]
+[node name="RoomWC1" parent="Floors/Floor1" unique_id=574160640 instance=ExtResource("room_WC1")]
 visible = false
 
-[node name="Room101" parent="Floors/Floor1" instance=ExtResource("room_101")]
+[node name="Room101" parent="Floors/Floor1" unique_id=658482384 instance=ExtResource("room_101")]
 visible = false
 
-[node name="Room102" parent="Floors/Floor1" instance=ExtResource("room_102")]
+[node name="Room102" parent="Floors/Floor1" unique_id=444940449 instance=ExtResource("room_102")]
 visible = false
 
-[node name="Room103" parent="Floors/Floor1" instance=ExtResource("room_103")]
+[node name="Room103" parent="Floors/Floor1" unique_id=810228389 instance=ExtResource("room_103")]
 visible = false
 
-[node name="Room104" parent="Floors/Floor1" instance=ExtResource("room_104")]
+[node name="Room104" parent="Floors/Floor1" unique_id=902008642 instance=ExtResource("room_104")]
 visible = false
 
-[node name="Room105" parent="Floors/Floor1" instance=ExtResource("room_105")]
+[node name="Room105" parent="Floors/Floor1" unique_id=1545321111 instance=ExtResource("room_105")]
 visible = false
 
-[node name="Room106" parent="Floors/Floor1" instance=ExtResource("room_106")]
+[node name="Room106" parent="Floors/Floor1" unique_id=486076590 instance=ExtResource("room_106")]
 visible = false
 
-[node name="Room107" parent="Floors/Floor1" instance=ExtResource("room_107")]
+[node name="Room107" parent="Floors/Floor1" unique_id=1996153366 instance=ExtResource("room_107")]
 visible = false
 
-[node name="Floor2" type="Node2D" parent="Floors"]
-position = Vector2(0.000000, 1440.000000)
+[node name="Floor2" type="Node2D" parent="Floors" unique_id=525603637]
+position = Vector2(0, 1440)
 
-[node name="Corridor2" parent="Floors/Floor2" instance=ExtResource("corridor_2")]
+[node name="Corridor2" parent="Floors/Floor2" unique_id=1476990778 instance=ExtResource("corridor_2")]
 visible = false
 
-[node name="RoomWC2" parent="Floors/Floor2" instance=ExtResource("room_WC2")]
+[node name="RoomWC2" parent="Floors/Floor2" unique_id=823508695 instance=ExtResource("room_WC2")]
 visible = false
 
-[node name="RoomBroadcast2" parent="Floors/Floor2" instance=ExtResource("room_Broadcast2")]
+[node name="RoomBroadcast2" parent="Floors/Floor2" unique_id=1719173545 instance=ExtResource("room_Broadcast2")]
 visible = false
 
-[node name="Room201" parent="Floors/Floor2" instance=ExtResource("room_201")]
+[node name="Room201" parent="Floors/Floor2" unique_id=372406211 instance=ExtResource("room_201")]
 visible = false
 
-[node name="Room202" parent="Floors/Floor2" instance=ExtResource("room_202")]
+[node name="Room202" parent="Floors/Floor2" unique_id=1463359538 instance=ExtResource("room_202")]
 visible = false
 
-[node name="Room203" parent="Floors/Floor2" instance=ExtResource("room_203")]
+[node name="Room203" parent="Floors/Floor2" unique_id=1476131815 instance=ExtResource("room_203")]
 visible = false
 
-[node name="Room204" parent="Floors/Floor2" instance=ExtResource("room_204")]
+[node name="Room204" parent="Floors/Floor2" unique_id=1208678762 instance=ExtResource("room_204")]
 visible = false
 
-[node name="Room205" parent="Floors/Floor2" instance=ExtResource("room_205")]
+[node name="Room205" parent="Floors/Floor2" unique_id=1641632743 instance=ExtResource("room_205")]
 visible = false
 
-[node name="Room206" parent="Floors/Floor2" instance=ExtResource("room_206")]
+[node name="Room206" parent="Floors/Floor2" unique_id=173955629 instance=ExtResource("room_206")]
 visible = false
 
-[node name="Room207" parent="Floors/Floor2" instance=ExtResource("room_207")]
+[node name="Room207" parent="Floors/Floor2" unique_id=344936858 instance=ExtResource("room_207")]
 visible = false
 
-[node name="Player" parent="." instance=ExtResource("player")]
-position = Vector2(360.000000, 926.410835)
+[node name="Player" parent="." unique_id=105425601 instance=ExtResource("player")]
+position = Vector2(360, 926.4108)
+
+[node name="Monsters" type="Node2D" parent="." unique_id=980611926]
+
+[node name="MainMonster" parent="Monsters" unique_id=947358396 instance=ExtResource("monster")]
+z_index = 10
+collision_layer = 0
+collision_mask = 0
+position = Vector2(1200, 926.4108)
+PatrolRouteId = "corridor_1_demo"
+
+[node name="PatrolMarkers" type="Node2D" parent="Monsters" unique_id=1451187599]
+
+[node name="Marker01" parent="Monsters/PatrolMarkers" unique_id=1642155734 instance=ExtResource("monster_marker")]
+position = Vector2(800, 926.4108)
+RouteId = "corridor_1_demo"
+
+[node name="Marker02" parent="Monsters/PatrolMarkers" unique_id=139772559 instance=ExtResource("monster_marker")]
+position = Vector2(1400, 926.4108)
+RouteId = "corridor_1_demo"
+Order = 1
+
+[node name="Marker03" parent="Monsters/PatrolMarkers" unique_id=955343624 instance=ExtResource("monster_marker")]
+position = Vector2(2200, 926.4108)
+RouteId = "corridor_1_demo"
+Order = 2
