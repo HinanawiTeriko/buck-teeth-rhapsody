@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Tests/Fixtures/MonsterForceLockTest.cs" id="1_test"]
+[ext_resource type="PackedScene" path="res://Scenes/Actors/Player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://Scenes/Actors/Monster.tscn" id="3_monster"]
+
+[node name="MonsterForceLockTest" type="Node"]
+script = ExtResource("1_test")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(0, 0)
+
+[node name="Monster" parent="." instance=ExtResource("3_monster")]
+position = Vector2(100, 0)
+collision_layer = 0
+collision_mask = 0
+StartPatrolling = false
+ChaseSpeed = 280.0

@@ -59,6 +59,8 @@ public partial class MonsterController : CharacterBody2D
     public string CurrentAreaId { get; private set; } = "";
     /// <summary>玩家当前所在区域，由 WorldController 在区域激活时更新。</summary>
     public string TargetAreaId { get; private set; } = "";
+    /// <summary>三档技能等外部规则设置的强制锁定；开启时距离不会触发普通脱战。</summary>
+    public bool IsForceLocked { get; private set; }
 
     private readonly List<MonsterPatrolMarker> _markers = [];
     private readonly RandomNumberGenerator _random = new();
@@ -103,6 +105,7 @@ public partial class MonsterController : CharacterBody2D
         Vector2 direction = offset.LengthSquared() > 0.001f ? offset.Normalized() : Vector2.Right;
         if (useMaxDetectionDistance)
             GlobalPosition = Target.GlobalPosition + direction * EffectiveAggroDistance;
+        IsForceLocked = true;
         SetState(MonsterState.Chasing);
         return true;
     }
@@ -264,10 +267,14 @@ public partial class MonsterController : CharacterBody2D
     /// <summary>立即清除锁定并回到巡逻；区域外停用时不销毁怪物实例。</summary>
     public void Disengage()
     {
+        IsForceLocked = false;
         Velocity = Vector2.Zero;
         ResumePatrolFromNearestMarker();
         EmitSignal(SignalName.Disengaged);
     }
+
+    /// <summary>解除外部强制锁定并恢复普通仇恨/脱战规则。</summary>
+    public void ClearForceLock() => IsForceLocked = false;
 
     /// <summary>选择离当前位置最近的巡逻点，沿当前方向继续巡逻，允许跳过已经错过的点。</summary>
     public void ResumePatrolFromNearestMarker()
@@ -309,6 +316,7 @@ public partial class MonsterController : CharacterBody2D
         if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree() || target.IsHidden) return true;
         if (!string.IsNullOrWhiteSpace(CurrentAreaId) && !string.IsNullOrWhiteSpace(TargetAreaId)
             && !string.Equals(CurrentAreaId, TargetAreaId, StringComparison.Ordinal)) return true;
+        if (IsForceLocked) return false;
         float distance = GlobalPosition.DistanceTo(target.GlobalPosition);
         return distance >= EffectiveDisengageDistance;
     }

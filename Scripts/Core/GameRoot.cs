@@ -75,6 +75,7 @@ public partial class GameRoot : Node
         Skills.MaskProfileRequested += OnSkillMaskProfileRequested;
         Skills.MonsterDetectionMultiplierRequested += OnSkillMonsterDetectionMultiplierRequested;
         Skills.MonsterCaptureRequested += OnSkillMonsterCaptureRequested;
+        Skills.ActiveChanged += OnSkillActiveChanged;
         Hud.GetNode<SkillHud>("SkillHud").Bind(Skills);
     }
 
@@ -98,10 +99,18 @@ public partial class GameRoot : Node
             }
     }
 
+    private void OnSkillActiveChanged(bool active)
+    {
+        if (active) return;
+        foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
+            if (node is MonsterController monster) monster.ClearForceLock();
+    }
+
     public override void _ExitTree()
     {
         Skills.MaskProfileRequested -= OnSkillMaskProfileRequested;
         Skills.MonsterDetectionMultiplierRequested -= OnSkillMonsterDetectionMultiplierRequested;
         Skills.MonsterCaptureRequested -= OnSkillMonsterCaptureRequested;
+        Skills.ActiveChanged -= OnSkillActiveChanged;
     }
 }
