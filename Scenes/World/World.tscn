@@ -26,6 +26,7 @@
 
 [node name="World" type="Node2D" unique_id=1486993203]
 script = ExtResource("script")
+InitialAreaId = "room_201"
 
 [node name="Floors" type="Node2D" parent="." unique_id=218215859]
 
@@ -90,29 +91,39 @@ visible = false
 visible = false
 
 [node name="Player" parent="." unique_id=105425601 instance=ExtResource("player")]
-position = Vector2(360, 926.4108)
+position = Vector2(19769.27, 2441.4108)
 
 [node name="Monsters" type="Node2D" parent="." unique_id=980611926]
 
 [node name="MainMonster" parent="Monsters" unique_id=947358396 instance=ExtResource("monster")]
 z_index = 10
-position = Vector2(1200, 926.4108)
+position = Vector2(609.48083, 926.4108)
 collision_layer = 0
 collision_mask = 0
-PatrolRouteId = "corridor_1_demo"
+InitialAreaId = "corridor_1"
+PatrolRouteId = "school_corridors"
 
 [node name="PatrolMarkers" type="Node2D" parent="Monsters" unique_id=1451187599]
 
 [node name="Marker01" parent="Monsters/PatrolMarkers" unique_id=1642155734 instance=ExtResource("monster_marker")]
-position = Vector2(800, 926.4108)
-RouteId = "corridor_1_demo"
+position = Vector2(609.48083, 926.4108)
+RouteId = "school_corridors"
+AreaId = "corridor_1"
 
 [node name="Marker02" parent="Monsters/PatrolMarkers" unique_id=139772559 instance=ExtResource("monster_marker")]
-position = Vector2(1400, 926.4108)
-RouteId = "corridor_1_demo"
+position = Vector2(18750, 926.4108)
+RouteId = "school_corridors"
+AreaId = "corridor_1"
 Order = 1
 
 [node name="Marker03" parent="Monsters/PatrolMarkers" unique_id=955343624 instance=ExtResource("monster_marker")]
-position = Vector2(2200, 926.4108)
-RouteId = "corridor_1_demo"
+position = Vector2(450, 2366.4108)
+RouteId = "school_corridors"
+AreaId = "corridor_2"
 Order = 2
+
+[node name="Marker04" parent="Monsters/PatrolMarkers" unique_id=491056517 instance=ExtResource("monster_marker")]
+position = Vector2(18750, 2366.4108)
+RouteId = "school_corridors"
+AreaId = "corridor_2"
+Order = 3

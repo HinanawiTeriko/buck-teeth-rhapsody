@@ -58,11 +58,11 @@ game.VisibilityMask.SetMaskProfile("max");
 
 `Scenes/UI/DialogueBox.tscn` 是独立对话框场景。`DialoguePanel` 支持传入本次会话文本、运行时替换当前台词或追加台词；默认暂停场景树，也可以通过 `DialoguePausePolicy` 切换为只占用输入或允许世界继续运行。剧情文本资源放在 `Resources/Story/`。
 
-`Scenes/Actors/Monster.tscn` 使用 `AnimatedSprite2D` 和可替换的 SpriteFrames。把任意数量的 `Scenes/World/MonsterPatrolMarker.tscn` 放到正式区域后，怪物会按 group 动态发现标记；巡逻／追击速度、仇恨距离、脱战距离、动画键和区域切换等待都可以在 Inspector 调整。当前只在主场景起始走廊放置了示例怪物和示例标记，其他正式区域的布局仍由设计负责人在编辑器中决定。
+`Scenes/Actors/Monster.tscn` 使用 `AnimatedSprite2D` 和可替换的 SpriteFrames。把任意数量的 `Scenes/World/MonsterPatrolMarker.tscn` 放到正式区域后，怪物会按 group 动态发现标记；巡逻／追击速度、仇恨距离、脱战距离、动画键和区域切换等待都可以在 Inspector 调整。
 
 玩家过门或上下楼时，只有同区、画面内且正在追击玩家的怪物才会沿玩家刚使用的入口跟随。玩家淡入淡出期间冻结怪物，过场结束后怪物才走向源入口，等待 `TransitionFollowDelay`，再从目标入口中心进入并按索敌范围重新确认仇恨。玩家提前折返时，怪物留在同区继续追击。三档技能的强制锁定仍是独立的瞬移效果。
 
-当前主场景已经放入一个可直接观察的示例怪物：`World/Monsters/MainMonster`。示例巡逻标记位于 `World/Monsters/PatrolMarkers/Marker01`、`Marker02`、`Marker03`，路线值都是 `corridor_1_demo`。要增加标记，在 `PatrolMarkers` 下实例化 `Scenes/World/MonsterPatrolMarker.tscn`，设置相同的 `RouteId` 和唯一 `Order`，然后拖动节点位置。全局标记按坐标匹配所在楼层的走廊；室内标记放在对应房间节点下，或填写该房间的 `AreaId`。要做另一条路线，使用新的 `RouteId`，并把对应怪物的 `PatrolRouteId` 改成同一个值。
+玩家从 201 的 `Spawns/Initial` 出发，`World/Monsters/MainMonster` 从一楼男厕所门外出发。其 `school_corridors` 路线由 `World/Monsters/PatrolMarkers` 下的四个端点组成：一楼男厕所口 → 一楼右端 → 二楼左端 → 二楼右端 → 一楼男厕所口。跨层自动走现有楼梯。新增标记时沿用相同的 `RouteId`，并设置唯一的 `Order`。全局标记可按坐标匹配所在楼层走廊，室内标记放到对应房间下或显式填写 `AreaId`。
 
 对话和怪物的单场景测试入口是 `Tests/MonsterDialogueTest.tscn`：
 
@@ -102,7 +102,7 @@ godot-mono --path . res://Tests/MonsterDialogueTest.tscn
 | `InteractionEnabled` | 配置完成后启用 |
 | `InteractionRadius` | 玩家距离交互锚点的最大距离 |
 
-返回位置的 X 跟随入口根节点与 `ArrivalOffset.X`，Y 跟随目标区域地板，因此修改门位后不必再手动同步返回出生点。重复的房间出生标记和楼梯出生标记已清理，只保留走廊的 `Spawns/Initial` 作为初始水平位置。玩家全局楼层水平坐标由 `World.Location` 提供，区域切换保留已有实例与状态，并停用非当前区域的碰撞。
+返回位置的 X 跟随入口根节点与 `ArrivalOffset.X`，Y 跟随目标区域地板，因此修改门位后不必再手动同步返回出生点。房门和楼梯共用入口节点作为落点。独立的 `Spawns/Initial` 标记用于 201 出生点和走廊测试位置。玩家全局楼层水平坐标由 `World.Location` 提供，区域切换保留已有实例与状态，并停用非当前区域的碰撞。
 
 源图门位、世界坐标和待配置状态记录在 `docs/地图入口配置.json`。它是本轮接入记录；手动编辑场景后以场景为准，不会用 JSON 重置节点。
 

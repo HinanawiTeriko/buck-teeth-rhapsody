@@ -65,7 +65,7 @@ public partial class IntegrationRunner : Node
             // 连通性验证不需要等待美术过场；专门的 F 键验证会临时恢复少量淡入淡出时间。
             _game.Transition.FadeDuration = 0;
             await Frames(3);
-            await Capture("corridor_1");
+            await Capture("room_201_initial");
             await SyncPresentedFrame();
             CheckExplorationPresentation();
             await CheckWorldAndAllExits();
@@ -117,15 +117,15 @@ public partial class IntegrationRunner : Node
     private async Task CheckWorldAndAllExits()
     {
         Assert(_game.World.Areas.Count == 19, "Exactly two corridors and seventeen room scenes are authored.");
-        Assert(_game.World.CurrentArea.AreaId == "corridor_1", "Initial area is first-floor corridor.");
+        Assert(_game.World.CurrentArea.AreaId == "room_201", "Initial area is dorm 201.");
+        Assert(_game.World.CurrentArea.TryGetSpawn("Initial", out Vector2 initial)
+            && _game.World.Player.GlobalPosition.IsEqualApprox(initial), "Player starts at the dorm's authored spawn marker.");
         Assert(_game.State.CanExplore, "Initial input mode is exploration.");
         var player = _game.World.Player;
         Assert(player.FacingRight && !player.Sprite.FlipH, "The authored right-facing sprite starts without horizontal flipping.");
         Assert(!player.HasNode("Visual") && !player.HasNode("AnimationPlayer"), "Player no longer depends on the removed placeholder nodes.");
         Assert(player.Sprite.SpriteFrames.HasAnimation(player.WalkAnimation), "The configured walking sequence exists.");
-        Assert(player.Sprite.SpriteFrames.HasAnimation(player.IdleAnimation), "The configured idle sequence exists.");
-        Assert(player.Sprite.IsPlaying() && player.Sprite.Animation == player.IdleAnimation,
-            "The player starts by playing the authored idle sequence.");
+        Assert(IsPlayerIdle(), "The player starts with a visible idle pose.");
         Assert(player.Sprite.SpriteFrames.GetFrameCount(player.WalkAnimation) == 30, "All thirty authored walking frames are available.");
         AssertClose((float)player.Sprite.SpriteFrames.GetAnimationSpeed(player.WalkAnimation), 30, "The authored 30 FPS playback speed is preserved.");
         Assert(player.Sprite.SpriteFrames.GetAnimationLoopMode(player.WalkAnimation) == SpriteFrames.LoopMode.Linear, "The authored walking sequence loops.");
@@ -580,7 +580,10 @@ public partial class IntegrationRunner : Node
         foreach (RoomArea room in _game.World.Areas.Values.OfType<RoomArea>())
         {
             Assert(!room.HasNode("Backdrop"),"The room retains interaction/collision without the old color-block map.");
-            Assert(!room.HasNode("Spawns"),"Room arrival points use entrance nodes without duplicate markers.");
+            Node? spawns = room.GetNodeOrNull("Spawns");
+            Assert(spawns == null || (room.AreaId == "room_201" && spawns.GetChildCount() == 1
+                && spawns.GetNodeOrNull<Marker2D>("Initial") != null),
+                "Room arrivals use entrance nodes, with a separate initial spawn only in 201.");
         }
         CheckMaskAnchor();
     }
@@ -594,6 +597,16 @@ public partial class IntegrationRunner : Node
             "Animation playback preserves the current editor-authored visual height.");
         CollisionShape2D collision = _game.World.Player.GetNode<CollisionShape2D>("CollisionShape2D");
         Assert(collision.Transform.IsEqualApprox(_playerCollisionTransform), "Facing preserves the authored collision position and scale.");
+    }
+
+    private bool IsPlayerIdle()
+    {
+        var player = _game.World.Player;
+        AnimatedSprite2D sprite = player.Sprite;
+        SpriteFrames frames = sprite.SpriteFrames;
+        if (frames.HasAnimation(player.IdleAnimation) && frames.GetFrameCount(player.IdleAnimation) > 0)
+            return sprite.IsPlaying() && sprite.Animation == player.IdleAnimation;
+        return !sprite.IsPlaying() && sprite.Animation == player.WalkAnimation && sprite.Frame == 0;
     }
 
     /// <summary>模拟左右轴与 F 键，检查序列帧播放／静止、FlipH、墙体、躲藏以及独占模式互斥。</summary>
@@ -635,8 +648,7 @@ public partial class IntegrationRunner : Node
         await Capture("player_walk_left");
         Input.ActionRelease("move_left");
         await Frames(3);
-        Assert(sprite.IsPlaying() && sprite.Animation == _game.World.Player.IdleAnimation,
-            "Stopping switches from walking to the authored idle sequence.");
+        Assert(IsPlayerIdle(), "Stopping switches from walking to a visible idle pose.");
         Assert(sprite.FlipH == leftFlip && !_game.World.Player.FacingRight, "Stopping preserves the last left-facing direction.");
         await Capture("player_idle_left");
         Input.ActionPress("move_left");
@@ -646,7 +658,7 @@ public partial class IntegrationRunner : Node
         Input.ActionRelease("move_left");
         await Frames(3);
         _game.World.Player.WarpTo(_game.World.Player.GlobalPosition);
-        Assert(sprite.FlipH == leftFlip && sprite.IsPlaying() && sprite.Animation == _game.World.Player.IdleAnimation,
+        Assert(sprite.FlipH == leftFlip && IsPlayerIdle(),
             "Warping returns to idle without changing the facing direction.");
 
         Assert(_game.State.TryAcquire(GameplayMode.Dialogue, out IDisposable? lease), "Can acquire modal input ownership.");
@@ -657,7 +669,7 @@ public partial class IntegrationRunner : Node
             await Frames(5);
             Input.ActionRelease("move_right");
             AssertClose(_game.World.Player.GlobalPosition.X, before, "Modal mode blocks exploration movement.");
-            Assert(sprite.IsPlaying() && sprite.Animation == _game.World.Player.IdleAnimation && sprite.FlipH == leftFlip,
+            Assert(IsPlayerIdle() && sprite.FlipH == leftFlip,
                 "Modal input keeps the idle sequence and the existing facing direction.");
             Assert(!await _game.World.TravelAsync("corridor_2", "StairsLeft"), "Competing modal systems cannot travel.");
         }
@@ -680,7 +692,7 @@ public partial class IntegrationRunner : Node
         Input.ActionRelease("move_left");
         AssertClose(_game.World.Player.GlobalPosition.X, before, "Hide-state interface stops player movement.");
         Assert(_game.Interactions.Focused == null, "Hidden character cannot focus interaction objects.");
-        Assert(!sprite.Visible && sprite.Animation == _game.World.Player.IdleAnimation,
+        Assert(!sprite.Visible && IsPlayerIdle(),
             "Hide-state hides the sprite and switches from walking to idle.");
         _game.World.Player.SetHiddenState(false);
         Assert(sprite.Visible, "Leaving hide-state restores the sprite.");

@@ -17,10 +17,18 @@ public partial class MonsterDialogueTestRunner : Node
 
     public override void _Ready() => CallDeferred(MethodName.InstallFixture);
 
-    private void InstallFixture()
+    private async void InstallFixture()
     {
         if (DialogueFixture == null) return;
         GameRoot game = GetNode<GameRoot>("Game");
+        try
+        {
+            if (!await game.World.TravelAsync("corridor_1", "Initial", game.State.Lifetime)) return;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
         WorldAreaBase area = game.World.CurrentArea;
         _fixture = DialogueFixture.Instantiate();
         area.AddChild(_fixture);

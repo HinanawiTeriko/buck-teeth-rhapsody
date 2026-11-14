@@ -35,6 +35,8 @@ public partial class MonsterController : CharacterBody2D
     [Export(PropertyHint.Range, "0.1,10,0.05")] public float DetectionDistanceMultiplier { get; set; } = 1f;
     /// <summary>可选的目标节点路径；为空时尝试按 player 组或 Player 节点自动发现。</summary>
     [Export] public NodePath TargetPath { get; set; } = new();
+    /// <summary>出生区域 ID；为空时沿用世界服务提供的初始区域。</summary>
+    [Export] public string InitialAreaId { get; set; } = "";
     /// <summary>为空时使用世界中所有已启用标记；填写后只消费同名路线。</summary>
     [Export] public string PatrolRouteId { get; set; } = "";
     /// <summary>巡逻点的顺序策略；点位由场景作者自由增删。</summary>
@@ -82,6 +84,7 @@ public partial class MonsterController : CharacterBody2D
         _collision = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
         _random.Randomize();
         Target = ResolveTarget();
+        SetAreaContext(InitialAreaId);
         _world = GetTree().Root.FindChild("World", true, false) as WorldController;
         CallDeferred(MethodName.RefreshPatrolMarkers);
         SetState(StartPatrolling ? MonsterState.Patrolling : MonsterState.Idle);
@@ -163,7 +166,7 @@ public partial class MonsterController : CharacterBody2D
                 MoveTowards(Target.GlobalPosition, Mathf.Max(0, ChaseSpeed));
                 break;
             case MonsterState.Patrolling:
-                Patrol(step);
+                Patrol();
                 break;
             default:
                 Velocity = Vector2.Zero;
@@ -336,7 +339,7 @@ public partial class MonsterController : CharacterBody2D
 
     private bool ShouldDisengage(PlayerController target) => ShouldDisengageFromTarget(target);
 
-    private void Patrol(float delta)
+    private void Patrol()
     {
         if (_markers.Count == 0)
         {
@@ -362,7 +365,8 @@ public partial class MonsterController : CharacterBody2D
         if (GlobalPosition.DistanceTo(marker.GlobalPosition) <= Mathf.Max(0, MarkerArrivalDistance))
         {
             AdvanceMarker();
-            marker = _markers[_markerIndex];
+            // 下一帧先解析新目标的区域，跨层时首步就朝源楼梯移动。
+            return;
         }
 
         MoveTowards(marker.GlobalPosition, Mathf.Max(0, PatrolSpeed));

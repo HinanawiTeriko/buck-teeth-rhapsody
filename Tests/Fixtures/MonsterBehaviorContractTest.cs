@@ -27,7 +27,15 @@ public partial class MonsterBehaviorContractTest : Node
             CorridorArea corridor1 = (CorridorArea)game.World.Areas["corridor_1"];
             PortalInteractable stairs = corridor1.GetNode<PortalInteractable>("Exits/StairsLeft");
 
-            await CheckStartupPursuitAsync(game, monster);
+            if (OS.GetCmdlineUserArgs().Contains("--patrol-loop"))
+            {
+                await CheckPatrolLoopAsync(game, monster, corridor1);
+                GD.Print($"MONSTER PATROL LOOP PASSED: {_assertions} assertions");
+                GetTree().Quit();
+                return;
+            }
+
+            await CheckCorridorPursuitAsync(game, monster, corridor1);
             player.WarpTo(stairs.GlobalPosition);
             monster.SetAreaContext("corridor_1");
             monster.SetTarget(player);
@@ -64,17 +72,73 @@ public partial class MonsterBehaviorContractTest : Node
         }
     }
 
-    private async Task CheckStartupPursuitAsync(GameRoot game, MonsterController monster)
+    private async Task CheckPatrolLoopAsync(GameRoot game, MonsterController monster, CorridorArea corridor1)
     {
-        WorldAreaBase corridor = game.World.CurrentArea;
+        WorldAreaBase dorm = game.World.CurrentArea;
+        Assert(dorm.AreaId == "room_201" && dorm.TryGetSpawn("Initial", out Vector2 spawn)
+            && game.World.Player.GlobalPosition.IsEqualApprox(spawn), "Player spawns at the authored marker in 201.");
+        Vector2 playerStart = game.World.Player.GlobalPosition;
+        PortalInteractable wc = corridor1.GetNode<PortalInteractable>("Doors/Door01");
+        Assert(monster.CurrentAreaId == corridor1.AreaId
+            && monster.GlobalPosition.IsEqualApprox(wc.InteractionPosition), "Monster spawns at the WC1 door in the corridor.");
+
+        var markers = game.GetNode("World/Monsters/PatrolMarkers").GetChildren().OfType<MonsterPatrolMarker>()
+            .Where(marker => marker.Enabled && marker.RouteId == monster.PatrolRouteId)
+            .OrderBy(marker => marker.Order).ToArray();
+        Assert(markers.Length == 4, "The route has two endpoint markers per floor.");
+
+        var (left1, right1, left2, right2) = (markers[0], markers[1], markers[2], markers[3]);
+        await CheckPatrolEndpointAsync(monster, right1);
+        await CheckPatrolStairsAsync(game.World, monster, "corridor_2");
+        await CheckPatrolEndpointAsync(monster, left2);
+        await CheckPatrolEndpointAsync(monster, right2);
+        await CheckPatrolStairsAsync(game.World, monster, "corridor_1");
+        await CheckPatrolEndpointAsync(monster, left1);
+        await CheckPatrolEndpointAsync(monster, right1);
+        Assert(game.World.CurrentArea == dorm && game.World.Player.GlobalPosition.IsEqualApprox(playerStart),
+            "The player stays in 201 throughout the patrol and the start of the next lap.");
+    }
+
+    private async Task CheckPatrolEndpointAsync(MonsterController monster, MonsterPatrolMarker marker)
+    {
+        bool AtMarker() => monster.CurrentAreaId == marker.AreaId
+            && monster.GlobalPosition.DistanceTo(marker.GlobalPosition) <= monster.MarkerArrivalDistance;
+
+        await WaitUntil(() => AtMarker() || monster.IsPortalTransitionPending, 9000);
+        Assert(AtMarker() && monster.State == MonsterState.Patrolling,
+            $"The monster reaches {marker.Name} on foot before changing floors.");
+    }
+
+    private async Task CheckPatrolStairsAsync(WorldController world, MonsterController monster, string destinationAreaId)
+    {
+        string sourceAreaId = monster.CurrentAreaId;
+        var source = world.Areas[sourceAreaId].GetNode<PortalInteractable>("Exits/StairsLeft");
+        var destination = world.Areas[destinationAreaId].GetNode<PortalInteractable>("Exits/StairsLeft");
+        await WaitUntil(() => monster.IsTransitionFollowPending || monster.CurrentAreaId != sourceAreaId, 9000);
+        Assert(monster.CurrentAreaId == sourceAreaId && monster.IsTransitionFollowPending
+            && monster.GlobalPosition.DistanceTo(source.InteractionPosition) <= monster.MarkerArrivalDistance,
+            "The monster walks to the source stairs before switching floors.");
+        await WaitUntil(() => monster.CurrentAreaId != sourceAreaId, 360);
+        Assert(monster.CurrentAreaId == destinationAreaId && monster.GlobalPosition.IsEqualApprox(destination.InteractionPosition),
+            "The monster switches floors at the center of the destination stairs.");
+    }
+
+    private async Task CheckCorridorPursuitAsync(GameRoot game, MonsterController monster, CorridorArea corridor)
+    {
+        Assert(await game.World.TravelAsync(corridor.AreaId, "Initial"), "The player moves to the first-floor spawn for the WC1 regression.");
         PortalInteractable door = corridor.GetNode<PortalInteractable>("Doors/Door01");
         MonsterPatrolMarker firstMarker = game.GetNode<MonsterPatrolMarker>("World/Monsters/PatrolMarkers/Marker01");
+        // 此用例保留全局标记的坐标推断，生产路线则显式配置各标记的 AreaId。
+        firstMarker.AreaId = "";
+        firstMarker.GlobalPosition = door.InteractionPosition + new Vector2(190, 0);
+        monster.GlobalPosition = door.InteractionPosition + new Vector2(590, 0);
+        monster.Disengage();
         Vector2 playerStart = game.World.Player.GlobalPosition;
         Assert(game.World.Areas["room_WC1"].WorldBounds.HasPoint(firstMarker.GlobalPosition)
             && corridor.WorldBounds.HasPoint(firstMarker.GlobalPosition),
-            "The first authored patrol marker overlaps the corridor and WC1 bounds.");
+            "The patrol marker overlaps the corridor and WC1 bounds.");
 
-        await WaitUntil(() => monster.IsPortalTransitionPending || monster.GlobalPosition.X < door.InteractionPosition.X - 40, 240);
+        await WaitUntil(() => monster.IsPortalTransitionPending || monster.GlobalPosition.X < door.InteractionPosition.X - 40, 420);
         Assert(!monster.IsPortalTransitionPending && monster.CurrentAreaId == corridor.AreaId,
             "The first corridor marker cannot route the monster through the WC1 portal.");
         Assert(monster.GlobalPosition.X < door.InteractionPosition.X - 40 && monster.State == MonsterState.Chasing,

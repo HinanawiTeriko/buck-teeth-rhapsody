@@ -184,7 +184,7 @@ public partial class PlayerController : CharacterBody2D
     private void PlayIdleAnimation()
     {
         if (Sprite.SpriteFrames == null) return;
-        if (Sprite.SpriteFrames.HasAnimation(IdleAnimation))
+        if (Sprite.SpriteFrames.HasAnimation(IdleAnimation) && Sprite.SpriteFrames.GetFrameCount(IdleAnimation) > 0)
         {
             PlayAnimation(IdleAnimation);
             return;

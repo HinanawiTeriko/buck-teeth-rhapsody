@@ -31,6 +31,7 @@ public partial class MonsterFloor2RoomTrace : Node
         CorridorArea corridor1 = (CorridorArea)game.World.Areas["corridor_1"];
         PortalInteractable stairs1 = corridor1.GetNode<PortalInteractable>("Exits/StairsLeft");
 
+        Assert(await game.World.TravelAsync("corridor_1", "StairsLeft"), "Set up the player on the first floor.");
         player.WarpTo(stairs1.GlobalPosition);
         monster.GlobalPosition = player.GlobalPosition + new Vector2(-300, 0);
         monster.SetAreaContext("corridor_1");

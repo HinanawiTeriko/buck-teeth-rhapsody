@@ -68,7 +68,7 @@ public abstract partial class WorldAreaBase : Node2D
                 position = ProjectToGround(portal.GlobalPosition + portal.ArrivalOffset);
                 return true;
             }
-        // 当前仅走廊初始位置仍使用 Marker2D，同时保留接口对其他预置标记的兼容。
+        // 玩家出生点等独立落点由预置 Marker2D 提供。
         Marker2D? marker = GetNodeOrNull<Marker2D>(new NodePath($"Spawns/{spawnId}"));
         if (marker == null) return false;
         position = ProjectToGround(marker.GlobalPosition);

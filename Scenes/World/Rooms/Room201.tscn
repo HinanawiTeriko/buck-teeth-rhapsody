@@ -37,6 +37,11 @@ ArrivalId = "Front"
 ArrivalOffset = Vector2(0, 0)
 InteractionId = "room_201:Front"
 
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="Initial" type="Marker2D" parent="Spawns"]
+position = Vector2(1650, 1001.4108)
+
 [node name="Solids" type="StaticBody2D" parent="." unique_id=1809489140]
 collision_mask = 2
 
