@@ -3,6 +3,7 @@ using Nago.Actors;
 using Nago.Contracts;
 using Nago.Core;
 using Nago.Interaction;
+using Nago.Monsters;
 using Nago.UI;
 
 namespace Nago.World;
@@ -24,6 +25,7 @@ public partial class WorldController : Node2D, IWorldService
     private GameState _state = null!;
     private TransitionOverlay _transition = null!;
     private InteractionController _interactions = null!;
+    private readonly List<MonsterController> _transitionMonsters = [];
     /// <summary>按唯一 AreaId 索引的区域，只读暴露给内容查询与验证工具。</summary>
     public IReadOnlyDictionary<string, WorldAreaBase> Areas => _areas;
     /// <summary>世界场景中预置的玩家，跨区域重复使用。</summary>
@@ -83,6 +85,8 @@ public partial class WorldController : Node2D, IWorldService
         using (var linked = CancellationTokenSource.CreateLinkedTokenSource(_state.Lifetime, cancellationToken))
         {
             _interactions.ClearFocus();
+            PrepareMonsterTransitions();
+            bool completed = false;
             try
             {
                 await _transition.FadeToAsync(1, linked.Token);
@@ -92,15 +96,72 @@ public partial class WorldController : Node2D, IWorldService
                 // 区域碰撞通过 SetDeferred 修改；等物理帧刷新后再恢复探索，避免旧重叠数据误选门。
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 linked.Token.ThrowIfCancellationRequested();
+                ScheduleMonsterTransitions();
                 await _transition.FadeToAsync(0, linked.Token);
+                completed = true;
                 return true;
             }
             finally
             {
+                if (!completed) CancelPendingMonsterTransitions();
                 // 无论完成、取消或异常，都不能留下全屏遮挡。
                 _transition.Clear();
             }
         }
+    }
+
+    /// <summary>
+    /// 在区域切换开始前按最终画布位置判断怪物是否仍在屏幕内。
+    /// 只消费场景中已经存在的 MonsterController，不创建或移动任何正式内容节点。
+    /// </summary>
+    private void PrepareMonsterTransitions()
+    {
+        _transitionMonsters.Clear();
+        foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
+        {
+            if (node is not MonsterController monster || !GodotObject.IsInstanceValid(monster)) continue;
+            bool visible = IsMonsterOnScreen(monster);
+            monster.NotifyAreaTransition(visible);
+            if (visible && monster.IsTransitionFollowPending) _transitionMonsters.Add(monster);
+        }
+    }
+
+    /// <summary>区域激活和物理刷新完成后开始各怪物自己的追入延迟。</summary>
+    private void ScheduleMonsterTransitions()
+    {
+        foreach (MonsterController monster in _transitionMonsters.ToArray())
+        {
+            if (!GodotObject.IsInstanceValid(monster)) continue;
+            float delay = Mathf.Max(0, monster.TransitionFollowDelay);
+            if (delay <= 0)
+            {
+                monster.ForceLockToTarget(true);
+                continue;
+            }
+
+            SceneTreeTimer timer = GetTree().CreateTimer(delay);
+            timer.Timeout += () =>
+            {
+                if (GodotObject.IsInstanceValid(monster) && monster.IsTransitionFollowPending)
+                    monster.ForceLockToTarget(true);
+            };
+        }
+        _transitionMonsters.Clear();
+    }
+
+    /// <summary>切换取消或异常时恢复仍在等待的怪物，避免残留 TransitionWaiting 状态。</summary>
+    private void CancelPendingMonsterTransitions()
+    {
+        foreach (MonsterController monster in _transitionMonsters.ToArray())
+            if (GodotObject.IsInstanceValid(monster)) monster.NotifyAreaTransition(false);
+        _transitionMonsters.Clear();
+    }
+
+    private bool IsMonsterOnScreen(MonsterController monster)
+    {
+        if (!monster.IsInsideTree()) return false;
+        Vector2 screenPosition = monster.GetGlobalTransformWithCanvas() * Vector2.Zero;
+        return GetViewport().GetVisibleRect().Grow(64).HasPoint(screenPosition);
     }
 
     /// <summary>按固定顺序激活目标；保持区域对象与其道具、剧情交互状态不变。</summary>
