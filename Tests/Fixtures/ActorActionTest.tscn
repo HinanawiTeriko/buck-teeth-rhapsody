@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Tests/Fixtures/ActorActionTest.cs" id="1_test"]
+[ext_resource type="Script" path="res://Scripts/Core/GameState.cs" id="2_state"]
+[ext_resource type="PackedScene" path="res://Scenes/Actors/Player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://Scenes/Actors/Monster.tscn" id="4_monster"]
+[ext_resource type="PackedScene" path="res://Scenes/World/MonsterPatrolMarker.tscn" id="5_marker"]
+
+[node name="ActorActionTest" type="Node"]
+script = ExtResource("1_test")
+
+[node name="GameState" type="Node" parent="."]
+script = ExtResource("2_state")
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+position = Vector2(10000, 0)
+
+[node name="Monster" parent="." instance=ExtResource("4_monster")]
+position = Vector2(-5000, 0)
+collision_layer = 0
+collision_mask = 0
+
+[node name="Marker" parent="." instance=ExtResource("5_marker")]
+position = Vector2(1000, 0)

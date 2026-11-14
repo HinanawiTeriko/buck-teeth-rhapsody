@@ -16,12 +16,18 @@ public enum RoomCameraFraming { KeepScale, FitWidth, CoverArea }
 /// </summary>
 public partial class PlayerController : CharacterBody2D
 {
+    private const double SpecialIdleDelay = 2;
+    private const float SprintSpeedMultiplier = 2;
     /// <summary>水平移动速度，单位为世界像素／秒，交给 MoveAndSlide 在物理帧内应用。</summary>
     [Export] public float MoveSpeed { get; set; } = 420f;
     /// <summary>SpriteFrames 中的待机动画键；尚未配置时，以行走动画的第 1 帧作为静止姿态。</summary>
     [Export] public StringName IdleAnimation { get; set; } = "idle";
     /// <summary>实际发生位移时播放的序列帧动画键，对应 SpriteFrames 中的 walk。</summary>
     [Export] public StringName WalkAnimation { get; set; } = "walk";
+    /// <summary>按住冲刺键并实际移动时播放的动画键。</summary>
+    [Export] public StringName RunAnimation { get; set; } = "run";
+    /// <summary>持续静止两秒后播放一次的动画键；跑过后方可再次触发。</summary>
+    [Export] public StringName SpecialIdleAnimation { get; set; } = "special_idle";
     /// <summary>进入区域或逻辑视口尺寸改变时使用的取景策略。</summary>
     [Export] public RoomCameraFraming CameraFraming { get; set; } = RoomCameraFraming.CoverArea;
     /// <summary>基础倍率参数，使用正数；CoverArea 模式将其乘在覆盖区域所需倍率上。</summary>
@@ -31,6 +37,8 @@ public partial class PlayerController : CharacterBody2D
 
     private GameState? _state;
     private CollisionShape2D _collision = null!;
+    private double _idleElapsed;
+    private bool _specialIdlePlayed;
     /// <summary>场景中预置的序列帧精灵；动画帧、帧率和循环方式在 SpriteFrames 资源中编辑。</summary>
     public AnimatedSprite2D Sprite { get; private set; } = null!;
     /// <summary>随玩家移动的固定 Camera2D，区域边界由 ConfigureCamera 设置。</summary>
@@ -75,17 +83,20 @@ public partial class PlayerController : CharacterBody2D
         {
             Velocity = Vector2.Zero;
             IsMoving = false;
+            _idleElapsed = 0;
             // 演出期间不抢回待机动画，动画轨道可能正在控制角色姿态或可视节点。
             if (_state.Mode != Contracts.GameplayMode.Cutscene) PlayIdleAnimation();
             return;
         }
 
         float direction = Input.GetAxis("move_left", "move_right");
+        bool sprinting = Input.IsActionPressed("sprint");
         // 横向探索没有重力或跳跃，直接把脚底约束在当前地板。演出／躲藏分支不会执行此约束。
         AlignWithGround();
         Vector2 previous = GlobalPosition;
         // 速度本身不乘 delta：MoveAndSlide 已按当前物理帧的时间步长处理。
-        Velocity = new Vector2(direction * MoveSpeed, 0);
+        float speed = sprinting ? MoveSpeed * SprintSpeedMultiplier : MoveSpeed;
+        Velocity = new Vector2(direction * speed, 0);
         MoveAndSlide();
         // 消除物理安全间距引起的竖向恢复偏移；站立高度始终由地板上边缘给出。
         AlignWithGround();
@@ -96,8 +107,17 @@ public partial class PlayerController : CharacterBody2D
             // 只翻转贴图，不反转节点缩放；精灵位置、角色碰撞、镜头和蒙版锚点均保持不变。
             Sprite.FlipH = FacingRight;
         }
-        if (IsMoving) PlayAnimation(WalkAnimation);
-        else PlayIdleAnimation();
+        if (IsMoving)
+        {
+            _idleElapsed = 0;
+            if (sprinting) _specialIdlePlayed = false;
+            if (sprinting && PlayAnimation(RunAnimation)) return;
+            if (!PlayAnimation(WalkAnimation)) Sprite.Pause();
+        }
+        else
+        {
+            UpdateIdleAnimation(delta);
+        }
     }
 
     /// <summary>传送到世界位置并清空移动状态；镜头边界由世界控制器随后单独配置。</summary>
@@ -106,6 +126,7 @@ public partial class PlayerController : CharacterBody2D
         GlobalPosition = position;
         Velocity = Vector2.Zero;
         IsMoving = false;
+        _idleElapsed = 0;
         PlayIdleAnimation();
     }
 
@@ -172,26 +193,45 @@ public partial class PlayerController : CharacterBody2D
         Camera.ForceUpdateScroll();
     }
 
-    /// <summary>只在动画存在且需要切换／恢复播放时调用 Play，避免每个物理帧重置序列帧。</summary>
-    private void PlayAnimation(StringName animation)
+    private void UpdateIdleAnimation(double delta)
     {
-        if (Sprite.SpriteFrames != null && Sprite.SpriteFrames.HasAnimation(animation)
-            && (Sprite.Animation != animation || !Sprite.IsPlaying()))
-            Sprite.Play(animation);
+        if (_specialIdlePlayed && Sprite.Animation == SpecialIdleAnimation && Sprite.IsPlaying()) return;
+
+        _idleElapsed += delta;
+        if (!_specialIdlePlayed && _idleElapsed >= SpecialIdleDelay && HasFrames(SpecialIdleAnimation))
+        {
+            // 只修改当前精灵的资源副本。即使美术配置了循环，这次待机动作也只播放一轮。
+            if (Sprite.SpriteFrames.GetAnimationLoopMode(SpecialIdleAnimation) != SpriteFrames.LoopMode.None)
+            {
+                var frames = (SpriteFrames)Sprite.SpriteFrames.Duplicate();
+                frames.SetAnimationLoopMode(SpecialIdleAnimation, SpriteFrames.LoopMode.None);
+                Sprite.SpriteFrames = frames;
+            }
+            _specialIdlePlayed = true;
+            Sprite.Play(SpecialIdleAnimation);
+            return;
+        }
+
+        PlayIdleAnimation();
+    }
+
+    private bool HasFrames(StringName animation) => Sprite.SpriteFrames != null
+        && Sprite.SpriteFrames.HasAnimation(animation) && Sprite.SpriteFrames.GetFrameCount(animation) > 0;
+
+    /// <summary>只在动画有可播放帧且需要切换／恢复时调用 Play。</summary>
+    private bool PlayAnimation(StringName animation)
+    {
+        if (!HasFrames(animation)) return false;
+        if (Sprite.Animation != animation || !Sprite.IsPlaying()) Sprite.Play(animation);
+        return true;
     }
 
     /// <summary>播放预置 idle 序列并保留朝向；缺少待机资源时回退到行走序列的第 1 帧。</summary>
     private void PlayIdleAnimation()
     {
-        if (Sprite.SpriteFrames == null) return;
-        if (Sprite.SpriteFrames.HasAnimation(IdleAnimation) && Sprite.SpriteFrames.GetFrameCount(IdleAnimation) > 0)
-        {
-            PlayAnimation(IdleAnimation);
-            return;
-        }
+        if (PlayAnimation(IdleAnimation)) return;
 
-        if (Sprite.SpriteFrames.HasAnimation(WalkAnimation)) Sprite.Animation = WalkAnimation;
-        // Stop 会同时清空帧进度；下一次开始行走时从完整的第 1 帧起播。
+        if (HasFrames(WalkAnimation)) Sprite.Animation = WalkAnimation;
         Sprite.Stop();
     }
 }

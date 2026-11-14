@@ -21,8 +21,8 @@ public partial class MonsterController : CharacterBody2D
 
     /// <summary>巡逻速度；默认低于玩家的 420 像素／秒。</summary>
     [Export] public float PatrolSpeed { get; set; } = 160f;
-    /// <summary>追击速度；默认仍低于玩家速度，具体值可在 Inspector 调整。</summary>
-    [Export] public float ChaseSpeed { get; set; } = 280f;
+    /// <summary>追击速度，单位为世界像素／秒，可在 Inspector 调整。</summary>
+    [Export] public float ChaseSpeed { get; set; } = 600f;
     /// <summary>发现玩家的距离；后续技能或难度策略可覆盖 CanDetectTarget。</summary>
     [Export] public float AggroDistance { get; set; } = 700f;
     /// <summary>脱战距离；运行时至少比 AggroDistance 大 1 像素。</summary>
@@ -43,8 +43,6 @@ public partial class MonsterController : CharacterBody2D
     [Export] public MonsterPatrolMode PatrolMode { get; set; } = MonsterPatrolMode.OrderedLoop;
     /// <summary>启动时没有标记也保留 Idle，待场景或代码调用 RefreshPatrolMarkers 后可恢复巡逻。</summary>
     [Export] public bool StartPatrolling { get; set; } = true;
-    /// <summary>动画资源的待机键；后续可在 Monster.tscn 中替换 SpriteFrames。</summary>
-    [Export] public StringName IdleAnimation { get; set; } = "idle";
     /// <summary>动画资源的移动键；后续可在 Monster.tscn 中替换 SpriteFrames。</summary>
     [Export] public StringName WalkAnimation { get; set; } = "walk";
     /// <summary>动画资源的奔跑键；后续可在 Monster.tscn 中替换 SpriteFrames。</summary>
@@ -88,7 +86,8 @@ public partial class MonsterController : CharacterBody2D
         _world = GetTree().Root.FindChild("World", true, false) as WorldController;
         CallDeferred(MethodName.RefreshPatrolMarkers);
         SetState(StartPatrolling ? MonsterState.Patrolling : MonsterState.Idle);
-        PlayIdleAnimation();
+        if (HasFrames(WalkAnimation)) Sprite.Animation = WalkAnimation;
+        Sprite.Pause();
     }
 
     public override void _EnterTree() => AddToGroup(GroupName);
@@ -121,8 +120,7 @@ public partial class MonsterController : CharacterBody2D
         {
             if (GlobalPosition.DistanceTo(_transitionPortalPosition) <= Mathf.Max(0, MarkerArrivalDistance))
             {
-                Velocity = Vector2.Zero;
-                PlayIdleAnimation();
+                StopMoving();
                 if (_transitionRemaining <= 0)
                 {
                     CompletePortalTransition();
@@ -134,16 +132,16 @@ public partial class MonsterController : CharacterBody2D
             }
             else
             {
-                MoveTowards(_transitionPortalPosition, Mathf.Max(0, ChaseSpeed));
+                MoveTowards(_transitionPortalPosition, _transitionResumePatrol ? PatrolSpeed : ChaseSpeed,
+                    _transitionResumePatrol ? WalkAnimation : RunAnimation);
             }
             return;
         }
 
         if (State == MonsterState.TransitionWaiting)
         {
-            Velocity = Vector2.Zero;
+            StopMoving();
             _transitionRemaining -= step;
-            PlayIdleAnimation();
             if (_transitionRemaining <= 0)
             {
                 CompletePortalTransition();
@@ -163,14 +161,13 @@ public partial class MonsterController : CharacterBody2D
                     Disengage();
                     break;
                 }
-                MoveTowards(Target.GlobalPosition, Mathf.Max(0, ChaseSpeed));
+                MoveTowards(Target.GlobalPosition, ChaseSpeed, RunAnimation);
                 break;
             case MonsterState.Patrolling:
                 Patrol();
                 break;
             default:
-                Velocity = Vector2.Zero;
-                PlayIdleAnimation();
+                StopMoving();
                 break;
         }
     }
@@ -231,7 +228,7 @@ public partial class MonsterController : CharacterBody2D
     private void CompletePortalTransition()
     {
         GlobalPosition = _transitionArrivalPosition;
-        Velocity = Vector2.Zero;
+        StopMoving();
         if (!string.IsNullOrWhiteSpace(_transitionDestinationAreaId))
             CurrentAreaId = _transitionDestinationAreaId;
         bool resumePatrol = _transitionResumePatrol;
@@ -278,7 +275,7 @@ public partial class MonsterController : CharacterBody2D
     {
         ClearPortalTransition();
         IsForceLocked = false;
-        Velocity = Vector2.Zero;
+        StopMoving();
         ResumePatrolFromNearestMarker();
         EmitSignal(SignalName.Disengaged);
     }
@@ -341,20 +338,11 @@ public partial class MonsterController : CharacterBody2D
 
     private void Patrol()
     {
-        if (_markers.Count == 0)
-        {
-            Velocity = Vector2.Zero;
-            SetState(MonsterState.Idle);
-            PlayIdleAnimation();
-            return;
-        }
-
         _markers.RemoveAll(marker => !GodotObject.IsInstanceValid(marker) || !marker.Enabled);
         if (_markers.Count == 0)
         {
-            Velocity = Vector2.Zero;
+            StopMoving();
             SetState(MonsterState.Idle);
-            PlayIdleAnimation();
             return;
         }
 
@@ -365,11 +353,12 @@ public partial class MonsterController : CharacterBody2D
         if (GlobalPosition.DistanceTo(marker.GlobalPosition) <= Mathf.Max(0, MarkerArrivalDistance))
         {
             AdvanceMarker();
+            StopMoving();
             // 下一帧先解析新目标的区域，跨层时首步就朝源楼梯移动。
             return;
         }
 
-        MoveTowards(marker.GlobalPosition, Mathf.Max(0, PatrolSpeed));
+        MoveTowards(marker.GlobalPosition, PatrolSpeed, WalkAnimation);
     }
 
     private void AdvanceMarker()
@@ -391,25 +380,34 @@ public partial class MonsterController : CharacterBody2D
         }
     }
 
-    private void MoveTowards(Vector2 destination, float speed)
+    private void MoveTowards(Vector2 destination, float speed, StringName animation)
     {
+        float step = (float)GetPhysicsProcessDeltaTime();
         Vector2 offset = destination - GlobalPosition;
-        if (offset.LengthSquared() <= 0.0001f)
+        if (offset.IsZeroApprox() || speed <= 0 || step <= 0)
         {
-            Velocity = Vector2.Zero;
-            PlayIdleAnimation();
+            StopMoving();
             return;
         }
 
-        Velocity = offset.Normalized() * speed;
+        // 限制单帧位移，避免高速追击时反复越过已抵达的目标。
+        Velocity = offset.LimitLength(speed * step) / step;
         MoveAndSlide();
-        bool moving = Velocity.LengthSquared() > 0.01f;
-        if (moving && Sprite != null)
+        Vector2 movement = GetPositionDelta();
+        if (movement.IsZeroApprox())
         {
-            Sprite.FlipH = Velocity.X > 0;
-            PlayAnimation(RunAnimation);
+            StopMoving();
+            return;
         }
-        else PlayIdleAnimation();
+
+        if (!Mathf.IsZeroApprox(movement.X)) Sprite.FlipH = movement.X > 0;
+        PlayAnimation(animation);
+    }
+
+    private void StopMoving()
+    {
+        Velocity = Vector2.Zero;
+        Sprite.Pause();
     }
 
     private void SetState(MonsterState state)
@@ -428,20 +426,16 @@ public partial class MonsterController : CharacterBody2D
         return GetTree().Root.FindChild("Player", true, false) as PlayerController;
     }
 
+    private bool HasFrames(StringName animation) => Sprite.SpriteFrames != null
+        && Sprite.SpriteFrames.HasAnimation(animation) && Sprite.SpriteFrames.GetFrameCount(animation) > 0;
+
     private void PlayAnimation(StringName animation)
     {
-        if (Sprite?.SpriteFrames == null || !Sprite.SpriteFrames.HasAnimation(animation)) return;
-        if (Sprite.Animation != animation || !Sprite.IsPlaying()) Sprite.Play(animation);
-    }
-
-    private void PlayIdleAnimation()
-    {
-        if (Sprite?.SpriteFrames == null) return;
-        if (Sprite.SpriteFrames.HasAnimation(IdleAnimation))
+        if (!HasFrames(animation))
         {
-            PlayAnimation(IdleAnimation);
+            Sprite.Pause();
             return;
         }
-        Sprite.Stop();
+        if (Sprite.Animation != animation || !Sprite.IsPlaying()) Sprite.Play(animation);
     }
 }
