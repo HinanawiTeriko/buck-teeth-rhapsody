@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/Interactable.tscn" id="base"]
+
+[ext_resource type="Script" path="res://Scripts/Interaction/CutsceneInteractable.cs" id="script"]
+
+[node name="CutsceneInteractable" instance=ExtResource("base")]
+script = ExtResource("script")

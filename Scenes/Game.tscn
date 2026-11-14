@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://oi71rmomcfer"]
+
+[ext_resource type="Script" uid="uid://blnsucdbumpwd" path="res://Scripts/Cutscenes/CutsceneDirector.cs" id="cutscenes"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/Hud.tscn" id="hud"]
+[ext_resource type="Script" uid="uid://bf7emkkvu35n4" path="res://Scripts/Interaction/InteractionController.cs" id="interactions"]
+[ext_resource type="Script" uid="uid://baqrt0qvc47hg" path="res://Scripts/Inventory/InventoryService.cs" id="inventory"]
+[ext_resource type="Script" uid="uid://dxi0bj884rtkt" path="res://Scripts/Core/GameRoot.cs" id="script"]
+[ext_resource type="Script" uid="uid://danvkn1082it5" path="res://Scripts/Core/GameState.cs" id="state"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/TransitionOverlay.tscn" id="transition"]
+[ext_resource type="PackedScene" uid="uid://b8q5nkpk8ts0v" path="res://Scenes/Effects/VisibilityMask.tscn" id="visibility"]
+[ext_resource type="PackedScene" path="res://Scenes/World/World.tscn" id="world"]
+
+[node name="Game" type="Node" unique_id=983017805]
+script = ExtResource("script")
+
+[node name="State" type="Node" parent="." unique_id=1895435083]
+script = ExtResource("state")
+
+[node name="Inventory" type="Node" parent="." unique_id=1971492171]
+script = ExtResource("inventory")
+
+[node name="Interactions" type="Node" parent="." unique_id=1837677575]
+script = ExtResource("interactions")
+
+[node name="Cutscenes" type="Node" parent="." unique_id=1172067291]
+script = ExtResource("cutscenes")
+
+[node name="World" parent="." unique_id=1264304670 instance=ExtResource("world")]
+
+[node name="Hud" parent="." unique_id=1633131726 instance=ExtResource("hud")]
+
+[node name="Transition" parent="." unique_id=916145898 instance=ExtResource("transition")]
+
+[node name="VisibilityMask" parent="." unique_id=1271526850 instance=ExtResource("visibility")]

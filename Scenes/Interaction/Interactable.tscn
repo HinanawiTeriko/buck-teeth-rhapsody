@@ -1,0 +1,29 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Interaction/InteractableBase.cs" id="script"]
+
+[sub_resource type="RectangleShape2D" id="Range"]
+resource_local_to_scene = true
+size = Vector2(220, 180)
+
+[node name="Interactable" type="Area2D"]
+script = ExtResource("script")
+collision_layer = 4
+collision_mask = 2
+monitoring = true
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -70)
+shape = SubResource("Range")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="FocusOutline" type="Line2D" parent="."]
+visible = false
+points = PackedVector2Array(-39, -213, 39, -213, 39, 5, -39, 5, -39, -213)
+width = 3.0
+default_color = Color(0.93, 0.86, 0.56, 1)
+
+[node name="PromptAnchor" type="Marker2D" parent="."]
+position = Vector2(0, -290)

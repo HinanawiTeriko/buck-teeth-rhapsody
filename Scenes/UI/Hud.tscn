@@ -1,0 +1,33 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/UI/Hud.cs" id="script"]
+
+[ext_resource type="Theme" path="res://Resources/UI/PrototypeTheme.tres" id="theme"]
+
+[ext_resource type="PackedScene" path="res://Scenes/UI/DialoguePanel.tscn" id="dialogue"]
+
+[ext_resource type="PackedScene" path="res://Scenes/UI/PuzzleHost.tscn" id="puzzles"]
+
+[node name="Hud" type="CanvasLayer"]
+script = ExtResource("script")
+layer = 10
+
+[node name="Dialogue" parent="." instance=ExtResource("dialogue")]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("theme")
+
+[node name="Puzzles" parent="." instance=ExtResource("puzzles")]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("theme")

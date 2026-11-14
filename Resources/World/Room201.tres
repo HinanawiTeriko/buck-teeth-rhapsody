@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RoomDefinition" format=3 uid="uid://br5w70v3wyoxg"]
+
+[ext_resource type="Script" uid="uid://b0ui86phd5go4" path="res://Scripts/World/RoomDefinition.cs" id="script"]
+
+[resource]
+script = ExtResource("script")
+RoomId = "201"
+FloorIndex = 2
+CorridorStart = 18119.27
+Width = 4320.0
+FrontDoorOffset = 348.0

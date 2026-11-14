@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="VisibilityMaskProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Effects/VisibilityMaskProfile.cs" id="script"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Masks/mask_max.png" id="texture"]
+
+[resource]
+script = ExtResource("script")
+MaskId = "max"
+Texture = ExtResource("texture")
+SourceSize = Vector2(31496, 1772)
+SourceAnchor = Vector2(15993, 1520)
+RangeScale = 1.0

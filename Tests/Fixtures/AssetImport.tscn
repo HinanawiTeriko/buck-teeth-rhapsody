@@ -1,0 +1,35 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://Arts/Images/Worlds/map_layer1.png" id="Map"]
+
+[ext_resource type="Texture2D" path="res://Arts/Images/Worlds/map_layer2.png" id="Map2"]
+
+[ext_resource type="Texture2D" path="res://Arts/Images/Masks/mask_min.png" id="MinMask"]
+
+[ext_resource type="Texture2D" path="res://Arts/Images/Masks/mask_max.png" id="MaxMask"]
+
+[node name="AssetImport" type="Node2D"]
+
+[node name="Map" type="Sprite2D" parent="."]
+texture = ExtResource("Map")
+centered = false
+scale = Vector2(0.05, 0.05)
+position = Vector2(0, 0)
+
+[node name="Map2" type="Sprite2D" parent="."]
+texture = ExtResource("Map2")
+centered = false
+scale = Vector2(0.05, 0.05)
+position = Vector2(0, 120)
+
+[node name="MinMask" type="Sprite2D" parent="."]
+texture = ExtResource("MinMask")
+centered = false
+scale = Vector2(0.05, 0.05)
+position = Vector2(0, 240)
+
+[node name="MaxMask" type="Sprite2D" parent="."]
+texture = ExtResource("MaxMask")
+centered = false
+scale = Vector2(0.05, 0.05)
+position = Vector2(0, 360)

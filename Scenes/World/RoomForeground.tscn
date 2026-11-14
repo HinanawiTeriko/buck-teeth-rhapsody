@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://Arts/Images/Grounds/foreground.png" id="texture"]
+
+[node name="Foreground" type="Polygon2D"]
+visible = false
+z_index = 20
+texture_filter = 2
+texture_repeat = 2
+scale = Vector2(1.171643535, 1.172638436)
+texture = ExtResource("texture")
+polygon = PackedVector2Array(0, 0, 1000, 0, 1000, 921, 0, 921)
+uv = PackedVector2Array(0, 0, 1000, 0, 1000, 921, 0, 921)

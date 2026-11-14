@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Cutscenes/AnimationCutscene.cs" id="script"]
+
+[sub_resource type="Animation" id="Test"]
+resource_name = "test"
+length = 0.04
+
+[sub_resource type="AnimationLibrary" id="Library"]
+_data = {
+&"test": SubResource("Test")
+}
+
+[node name="TestCutscene" type="Node"]
+script = ExtResource("script")
+AnimationName = &"test"
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("Library")
+}

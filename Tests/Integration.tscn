@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Tests/IntegrationRunner.cs" id="script"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Game.tscn" id="game"]
+
+[node name="Integration" type="Node"]
+script = ExtResource("script")
+
+
+[node name="Game" parent="." instance=ExtResource("game")]
+
+
+[node name="TemporaryFixtures" type="Node" parent="."]

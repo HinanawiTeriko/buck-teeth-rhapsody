@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Cutscenes/AnimationCutscene.cs" id="script"]
+
+[node name="AnimationCutscene" type="Node"]
+script = ExtResource("script")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]

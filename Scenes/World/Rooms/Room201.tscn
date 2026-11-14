@@ -1,0 +1,66 @@
+[gd_scene format=3 uid="uid://c73njiio73mxp"]
+
+[ext_resource type="Texture2D" uid="uid://d3q4n3gfnxid3" path="res://Arts/Images/Rooms/Dorm/dorm_base.png" id="4_mbqj5"]
+[ext_resource type="Resource" uid="uid://br5w70v3wyoxg" path="res://Resources/World/Room201.tres" id="definition"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/Portal.tscn" id="portal"]
+[ext_resource type="Script" uid="uid://cj857xt8hsiuc" path="res://Scripts/World/RoomArea.cs" id="script"]
+
+[ext_resource type="PackedScene" path="res://Scenes/World/RoomForeground.tscn" id="room_foreground"]
+
+[sub_resource type="RectangleShape2D" id="LeftWall"]
+resource_local_to_scene = true
+size = Vector2(40, 1400)
+
+[sub_resource type="RectangleShape2D" id="RightWall"]
+resource_local_to_scene = true
+size = Vector2(40, 1400)
+
+[sub_resource type="RectangleShape2D" id="Ground"]
+resource_local_to_scene = true
+size = Vector2(4400, 40)
+
+[node name="Room201" type="Node2D" unique_id=1838853855]
+position = Vector2(18119.27, 0)
+script = ExtResource("script")
+Definition = ExtResource("definition")
+AreaId = "room_201"
+FloorIndex = 2
+metadata/mapping_pending = false
+
+[node name="Exits" type="Node2D" parent="." unique_id=1529218383]
+
+[node name="FrontDoor" parent="Exits" unique_id=923146977 instance=ExtResource("portal")]
+position = Vector2(348, 926.4108)
+TargetAreaId = "corridor_2"
+TargetSpawnId = "Door11"
+ArrivalId = "Front"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "room_201:Front"
+
+[node name="Solids" type="StaticBody2D" parent="." unique_id=1809489140]
+collision_mask = 2
+
+[node name="LeftWall" type="CollisionShape2D" parent="Solids" unique_id=426559511]
+position = Vector2(-20, 540)
+shape = SubResource("LeftWall")
+
+[node name="RightWall" type="CollisionShape2D" parent="Solids" unique_id=1591225483]
+position = Vector2(4340, 540)
+shape = SubResource("RightWall")
+
+[node name="Ground" type="CollisionShape2D" parent="Solids" unique_id=856281206]
+position = Vector2(2160, 1021.4108)
+shape = SubResource("Ground")
+
+[node name="Artwork" type="Sprite2D" parent="." unique_id=786144076]
+z_index = -10
+texture_filter = 2
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("4_mbqj5")
+centered = false
+
+[node name="Foreground" parent="." instance=ExtResource("room_foreground")]
+visible = true
+position = Vector2(0, 74.999965000)
+polygon = PackedVector2Array(0, 0, 3687.128269777, 0, 3687.128269777, 921.000000000, 0, 921.000000000)
+uv = PackedVector2Array(15464.830455451, 0, 19151.958725228, 0, 19151.958725228, 921.000000000, 15464.830455451, 921.000000000)

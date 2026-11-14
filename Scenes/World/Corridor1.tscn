@@ -1,0 +1,205 @@
+[gd_scene format=3 uid="uid://bpbeb2psh06or"]
+
+[ext_resource type="Texture2D" uid="uid://dl0f4mgiacl5r" path="res://Arts/Images/Worlds/map_layer1.png" id="artwork"]
+[ext_resource type="Texture2D" uid="uid://d1m33j5m2563j" path="res://Arts/Images/Grounds/foreground.png" id="foreground"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/Portal.tscn" id="portal"]
+[ext_resource type="Resource" path="res://Resources/World/Room101.tres" id="room_101"]
+[ext_resource type="Resource" path="res://Resources/World/Room102.tres" id="room_102"]
+[ext_resource type="Resource" path="res://Resources/World/Room103.tres" id="room_103"]
+[ext_resource type="Resource" path="res://Resources/World/Room104.tres" id="room_104"]
+[ext_resource type="Resource" path="res://Resources/World/Room105.tres" id="room_105"]
+[ext_resource type="Resource" path="res://Resources/World/Room106.tres" id="room_106"]
+[ext_resource type="Resource" path="res://Resources/World/Room107.tres" id="room_107"]
+[ext_resource type="Script" uid="uid://b0ui86phd5go4" path="res://Scripts/World/RoomDefinition.cs" id="room_type"]
+[ext_resource type="Resource" path="res://Resources/World/RoomWC1.tres" id="room_WC1"]
+[ext_resource type="Script" uid="uid://6ed18xtd4nq8" path="res://Scripts/World/CorridorArea.cs" id="script"]
+
+[sub_resource type="RectangleShape2D" id="LeftWall"]
+resource_local_to_scene = true
+size = Vector2(40, 1400)
+
+[sub_resource type="RectangleShape2D" id="RightWall"]
+resource_local_to_scene = true
+size = Vector2(40, 1400)
+
+[sub_resource type="RectangleShape2D" id="Ground"]
+resource_local_to_scene = true
+size = Vector2(19276.207, 40)
+
+[node name="Corridor1" type="Node2D" unique_id=73058267]
+script = ExtResource("script")
+Rooms = Array[ExtResource("room_type")]([ExtResource("room_WC1"), ExtResource("room_101"), ExtResource("room_102"), ExtResource("room_103"), ExtResource("room_104"), ExtResource("room_105"), ExtResource("room_106"), ExtResource("room_107")])
+AreaId = "corridor_1"
+
+[node name="Backdrop" type="Node2D" parent="." unique_id=1391340811]
+z_index = -10
+
+[node name="Artwork" type="Sprite2D" parent="Backdrop" unique_id=193589832]
+texture_filter = 2
+scale = Vector2(1.1716435, 1.1726384)
+texture = ExtResource("artwork")
+centered = false
+
+[node name="Doors" type="Node2D" parent="." unique_id=79441418]
+
+[node name="Door01" parent="Doors" unique_id=552632253 instance=ExtResource("portal")]
+position = Vector2(609.48083, 926.4108)
+TargetAreaId = "room_WC1"
+TargetSpawnId = "Front"
+ArrivalId = "Door01"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door01"
+metadata/source_pixel_x = 1000
+metadata/doorplate = "WC1"
+metadata/mapping_pending = false
+
+[node name="Door02" parent="Doors" unique_id=1318367864 instance=ExtResource("portal")]
+position = Vector2(1462.7539, 926.4108)
+TargetAreaId = ""
+TargetSpawnId = ""
+ArrivalId = "Door02"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door02"
+InteractionEnabled = false
+metadata/source_pixel_x = 2400
+metadata/doorplate = ""
+metadata/mapping_pending = true
+
+[node name="Door03" parent="Doors" unique_id=1917069346 instance=ExtResource("portal")]
+position = Vector2(2803.6118, 926.4108)
+TargetAreaId = ""
+TargetSpawnId = ""
+ArrivalId = "Door03"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door03"
+InteractionEnabled = false
+metadata/source_pixel_x = 4600
+metadata/doorplate = ""
+metadata/mapping_pending = true
+
+[node name="Door04" parent="Doors" unique_id=167025536 instance=ExtResource("portal")]
+position = Vector2(5363.431, 926.4108)
+TargetAreaId = "room_106"
+TargetSpawnId = "Front"
+ArrivalId = "Door04"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door04"
+metadata/source_pixel_x = 8800
+metadata/doorplate = "106"
+metadata/mapping_pending = false
+
+[node name="Door05" parent="Doors" unique_id=436217668 instance=ExtResource("portal")]
+position = Vector2(6308.1265, 926.4108)
+TargetAreaId = ""
+TargetSpawnId = ""
+ArrivalId = "Door05"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door05"
+InteractionEnabled = false
+metadata/source_pixel_x = 10350
+metadata/doorplate = ""
+metadata/mapping_pending = true
+
+[node name="Door06" parent="Doors" unique_id=2098476125 instance=ExtResource("portal")]
+position = Vector2(8551.016, 926.4108)
+TargetAreaId = "room_105"
+TargetSpawnId = "Front"
+ArrivalId = "Door06"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door06"
+metadata/source_pixel_x = 14030
+metadata/doorplate = "105"
+metadata/mapping_pending = false
+
+[node name="Door07" parent="Doors" unique_id=1192340354 instance=ExtResource("portal")]
+position = Vector2(10990.327, 926.4108)
+TargetAreaId = "room_104"
+TargetSpawnId = "Front"
+ArrivalId = "Door07"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door07"
+metadata/source_pixel_x = 17860
+metadata/doorplate = "104"
+metadata/mapping_pending = false
+
+[node name="Door08" parent="Doors" unique_id=70296212 instance=ExtResource("portal")]
+position = Vector2(13432, 926)
+TargetAreaId = ""
+TargetSpawnId = ""
+ArrivalId = "Door08"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door08"
+InteractionEnabled = false
+metadata/source_pixel_x = 21920
+metadata/doorplate = ""
+metadata/mapping_pending = true
+
+[node name="Door09" parent="Doors" unique_id=1575264891 instance=ExtResource("portal")]
+position = Vector2(14569, 926)
+TargetAreaId = "room_103"
+TargetSpawnId = "Front"
+ArrivalId = "Door09"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door09"
+metadata/source_pixel_x = 23750
+metadata/doorplate = "103"
+metadata/mapping_pending = false
+
+[node name="Door10" parent="Doors" unique_id=1863216124 instance=ExtResource("portal")]
+position = Vector2(17317, 926)
+TargetAreaId = "room_102"
+TargetSpawnId = "Front"
+ArrivalId = "Door10"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door10"
+metadata/source_pixel_x = 28200
+metadata/doorplate = "102"
+metadata/mapping_pending = false
+
+[node name="Door11" parent="Doors" unique_id=1263604325 instance=ExtResource("portal")]
+position = Vector2(18710, 926)
+TargetAreaId = "room_101"
+TargetSpawnId = "Front"
+ArrivalId = "Door11"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:Door11"
+metadata/source_pixel_x = 30300
+metadata/doorplate = "101"
+metadata/mapping_pending = false
+
+[node name="Exits" type="Node2D" parent="." unique_id=1151021539]
+
+[node name="StairsLeft" parent="Exits" unique_id=2048313370 instance=ExtResource("portal")]
+position = Vector2(9747.427, 926.4108)
+TargetAreaId = "corridor_2"
+TargetSpawnId = "StairsLeft"
+ArrivalId = "StairsLeft"
+ArrivalOffset = Vector2(0, 0)
+InteractionId = "corridor_1:stairs"
+
+[node name="Solids" type="StaticBody2D" parent="." unique_id=364138509]
+collision_mask = 2
+
+[node name="LeftWall" type="CollisionShape2D" parent="Solids" unique_id=759507499]
+position = Vector2(-20, 540)
+shape = SubResource("LeftWall")
+
+[node name="RightWall" type="CollisionShape2D" parent="Solids" unique_id=96707486]
+position = Vector2(19216.207, 540)
+shape = SubResource("RightWall")
+
+[node name="Ground" type="CollisionShape2D" parent="Solids" unique_id=566222546]
+position = Vector2(9598.104, 946.4108)
+shape = SubResource("Ground")
+
+[node name="Spawns" type="Node2D" parent="." unique_id=1098836338]
+
+[node name="Initial" type="Marker2D" parent="Spawns" unique_id=170733527]
+position = Vector2(360, 926.4108)
+
+[node name="Foreground" type="Sprite2D" parent="." unique_id=753830300]
+z_index = 20
+texture_filter = 2
+scale = Vector2(1.1716435, 1.1726384)
+texture = ExtResource("foreground")
+centered = false

@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://b8q5nkpk8ts0v"]
+
+[ext_resource type="Texture2D" uid="uid://btfds5338wy28" path="res://Arts/Images/Masks/mask_min_plus.png" id="2_tipyn"]
+[ext_resource type="Script" path="res://Scripts/Effects/VisibilityMaskProfile.cs" id="profile_type"]
+[ext_resource type="Resource" path="res://Resources/Effects/MaskMin.tres" id="profile_min"]
+[ext_resource type="Resource" path="res://Resources/Effects/MaskMinPlus.tres" id="profile_min_plus"]
+[ext_resource type="Resource" path="res://Resources/Effects/MaskMax.tres" id="profile_max"]
+[ext_resource type="Script" uid="uid://ciukhlnn1kp3f" path="res://Scripts/Effects/VisibilityMask.cs" id="script"]
+[ext_resource type="Shader" uid="uid://10m6nqlmrmhv" path="res://Shaders/VisibilityMask.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="MaskMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("shader")
+shader_parameter/mask_texture = ExtResource("2_tipyn")
+shader_parameter/viewport_size = Vector2(1920, 1080)
+shader_parameter/mask_screen_size = Vector2(19196.2, 1080)
+shader_parameter/anchor_uv = Vector2(0.5175895, 0.8578)
+shader_parameter/player_screen_position = Vector2(960, 926.4)
+
+[node name="VisibilityMask" type="CanvasLayer" unique_id=479517067]
+layer = 5
+script = ExtResource("script")
+MaskTexture = ExtResource("2_tipyn")
+SourceAnchor = Vector2(16302, 1520)
+ActiveProfileId = "min_plus"
+Profiles = Array[ExtResource("profile_type")]([ExtResource("profile_min"), ExtResource("profile_min_plus"), ExtResource("profile_max")])
+
+[node name="Overlay" type="ColorRect" parent="." unique_id=1522902070]
+material = SubResource("MaskMaterial")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
