@@ -96,6 +96,7 @@ public partial class WorldController : Node2D, IWorldService
                 // 区域碰撞通过 SetDeferred 修改；等物理帧刷新后再恢复探索，避免旧重叠数据误选门。
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 linked.Token.ThrowIfCancellationRequested();
+                await WaitForMonsterTransitionsAsync(linked.Token);
                 await _transition.FadeToAsync(0, linked.Token);
                 completed = true;
                 return true;
@@ -131,7 +132,7 @@ public partial class WorldController : Node2D, IWorldService
                 continue;
             }
 
-            if (monster.BeginPortalTransition(sourcePortal.InteractionPosition, destinationSpawn))
+            if (monster.BeginPortalTransition(sourcePortal.InteractionPosition, destinationSpawn, destinationAreaId))
                 _transitionMonsters.Add(monster);
             else
                 monster.NotifyAreaTransition(false);
@@ -146,11 +147,48 @@ public partial class WorldController : Node2D, IWorldService
         _transitionMonsters.Clear();
     }
 
+    /// <summary>
+    /// 保持区域切换黑幕，直到追击怪物完成源入口到目标入口的转移。
+    /// 这样目标入口的跨区域定位不会在画面恢复后表现成从地图外飞入。
+    /// </summary>
+    private async Task WaitForMonsterTransitionsAsync(CancellationToken cancellationToken)
+    {
+        foreach (MonsterController monster in _transitionMonsters.ToArray())
+        {
+            if (!GodotObject.IsInstanceValid(monster) || !monster.IsPortalTransitionPending) continue;
+            TaskCompletionSource<bool> completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnTransitionFollowRequested() => completed.TrySetResult(true);
+            monster.TransitionFollowRequested += OnTransitionFollowRequested;
+            try
+            {
+                Task timeout = Task.Delay(TimeSpan.FromSeconds(Mathf.Max(1, monster.PortalTransitionTimeout)), cancellationToken);
+                Task finished = await Task.WhenAny(completed.Task, timeout);
+                if (finished != completed.Task)
+                {
+                    await timeout;
+                    if (GodotObject.IsInstanceValid(monster)) monster.NotifyAreaTransition(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+            finally { monster.TransitionFollowRequested -= OnTransitionFollowRequested; }
+        }
+    }
+
     private bool IsMonsterOnScreen(MonsterController monster)
     {
         if (!monster.IsInsideTree()) return false;
         Vector2 screenPosition = monster.GetGlobalTransformWithCanvas() * Vector2.Zero;
-        return GetViewport().GetVisibleRect().Grow(64).HasPoint(screenPosition);
+        if (GetViewport().GetVisibleRect().Grow(64).HasPoint(screenPosition)) return true;
+
+        // 门交互可能发生在镜头刚完成跟随的帧；用当前玩家镜头的世界范围补一次判断，
+        // 避免把同屏近处的怪物误判成屏幕外而丢失追击。
+        Vector2 viewportSize = GetViewport().GetVisibleRect().Size;
+        float zoom = Mathf.Max(0.1f, Player.Camera.Zoom.X);
+        float worldRadius = viewportSize.Length() / zoom * 0.5f + 128f;
+        return monster.GlobalPosition.DistanceTo(Player.GlobalPosition) <= worldRadius;
     }
 
     /// <summary>按固定顺序激活目标；保持区域对象与其道具、剧情交互状态不变。</summary>
@@ -161,9 +199,20 @@ public partial class WorldController : Node2D, IWorldService
         if (area is RoomArea room) ConfigureRoomForeground(room);
         CurrentArea.SetActive(true);
         Player.EnterArea(area, spawn);
+        UpdateMonsterAreaContexts(area.AreaId);
         // 清除旧区域焦点并登记新区域交互物，防止离开房间后还选中之前的物品。
         _interactions.SetArea(area);
         EmitSignal(SignalName.AreaChanged, area.AreaId, area.FloorIndex, area.DisplayName);
+    }
+
+    private void UpdateMonsterAreaContexts(string areaId)
+    {
+        foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
+        {
+            if (node is not MonsterController monster || !GodotObject.IsInstanceValid(monster)) continue;
+            if (string.IsNullOrWhiteSpace(monster.CurrentAreaId)) monster.SetAreaContext(areaId);
+            monster.SetTargetAreaContext(areaId);
+        }
     }
 
     /// <summary>连接未确认时隐藏前景；补齐前门配置后，启动或再次进入房间会自动解析并启用。</summary>

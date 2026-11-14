@@ -29,6 +29,8 @@ public partial class MonsterController : CharacterBody2D
     [Export] public float MarkerArrivalDistance { get; set; } = 14f;
     /// <summary>区域切换时怪物仍在屏幕内，追上/进入前的等待时间。</summary>
     [Export] public float TransitionFollowDelay { get; set; } = 2f;
+    /// <summary>从源门走到入口的最长等待时间；超时后由世界切换逻辑让怪物脱战。</summary>
+    [Export] public float PortalTransitionTimeout { get; set; } = 8f;
     /// <summary>技能或难度系统使用的索敌倍率；1 表示使用基础仇恨距离。</summary>
     [Export(PropertyHint.Range, "0.1,10,0.05")] public float DetectionDistanceMultiplier { get; set; } = 1f;
     /// <summary>可选的目标节点路径；为空时尝试按 player 组或 Player 节点自动发现。</summary>
@@ -51,6 +53,12 @@ public partial class MonsterController : CharacterBody2D
     public PlayerController? Target { get; private set; }
     public int PatrolMarkerCount => _markers.Count;
     public bool IsTransitionFollowPending => State == MonsterState.TransitionWaiting;
+    /// <summary>是否仍在执行“走到源入口并进入目标区域”的转移流程。</summary>
+    public bool IsPortalTransitionPending => State is MonsterState.TransitionToPortal or MonsterState.TransitionWaiting;
+    /// <summary>怪物当前所在的 authored 区域；空值表示尚未由世界服务绑定。</summary>
+    public string CurrentAreaId { get; private set; } = "";
+    /// <summary>玩家当前所在区域，由 WorldController 在区域激活时更新。</summary>
+    public string TargetAreaId { get; private set; } = "";
 
     private readonly List<MonsterPatrolMarker> _markers = [];
     private readonly RandomNumberGenerator _random = new();
@@ -59,6 +67,7 @@ public partial class MonsterController : CharacterBody2D
     private float _transitionRemaining;
     private Vector2 _transitionPortalPosition;
     private Vector2 _transitionArrivalPosition;
+    private string _transitionDestinationAreaId = "";
     private CollisionShape2D? _collision;
 
     public override void _Ready()
@@ -202,11 +211,12 @@ public partial class MonsterController : CharacterBody2D
     /// 让仍在追击的怪物沿当前区域走到本次使用的门或楼梯，再从目标入口进入。
     /// 房间门、楼梯和跨楼层入口共用这条流程；不会把怪物直接放到玩家附近。
     /// </summary>
-    public bool BeginPortalTransition(Vector2 portalPosition, Vector2 arrivalPosition)
+    public bool BeginPortalTransition(Vector2 portalPosition, Vector2 arrivalPosition, string destinationAreaId)
     {
         if (State != MonsterState.Chasing || Target == null) return false;
         _transitionPortalPosition = portalPosition;
         _transitionArrivalPosition = arrivalPosition;
+        _transitionDestinationAreaId = destinationAreaId ?? "";
         _transitionRemaining = Mathf.Max(0, TransitionFollowDelay);
         SetState(MonsterState.TransitionToPortal);
         return true;
@@ -216,12 +226,27 @@ public partial class MonsterController : CharacterBody2D
     {
         GlobalPosition = _transitionArrivalPosition;
         Velocity = Vector2.Zero;
+        if (!string.IsNullOrWhiteSpace(_transitionDestinationAreaId))
+            CurrentAreaId = _transitionDestinationAreaId;
+        _transitionDestinationAreaId = "";
         SetState(MonsterState.Chasing);
         EmitSignal(SignalName.TransitionFollowRequested);
     }
 
     /// <summary>显式指定目标，供 WorldController 或怪物管理器在场景集成时注入。</summary>
     public void SetTarget(PlayerController? target) => Target = target;
+
+    /// <summary>设置怪物当前所属区域；区域转移完成前不会提前更新。</summary>
+    public void SetAreaContext(string areaId)
+    {
+        if (!string.IsNullOrWhiteSpace(areaId)) CurrentAreaId = areaId.Trim();
+    }
+
+    /// <summary>更新玩家当前区域，用于阻止旧区域怪物仅凭全局距离重新索敌。</summary>
+    public void SetTargetAreaContext(string areaId)
+    {
+        if (!string.IsNullOrWhiteSpace(areaId)) TargetAreaId = areaId.Trim();
+    }
 
     /// <summary>立即清除锁定并回到巡逻；区域外停用时不销毁怪物实例。</summary>
     public void Disengage()
@@ -234,6 +259,8 @@ public partial class MonsterController : CharacterBody2D
     protected virtual bool CanDetectTarget(PlayerController target)
     {
         if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree() || target.IsHidden) return false;
+        if (!string.IsNullOrWhiteSpace(CurrentAreaId) && !string.IsNullOrWhiteSpace(TargetAreaId)
+            && !string.Equals(CurrentAreaId, TargetAreaId, StringComparison.Ordinal)) return false;
         return GlobalPosition.DistanceTo(target.GlobalPosition) <= EffectiveAggroDistance;
     }
 
@@ -241,6 +268,8 @@ public partial class MonsterController : CharacterBody2D
     protected virtual bool ShouldDisengageFromTarget(PlayerController target)
     {
         if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree() || target.IsHidden) return true;
+        if (!string.IsNullOrWhiteSpace(CurrentAreaId) && !string.IsNullOrWhiteSpace(TargetAreaId)
+            && !string.Equals(CurrentAreaId, TargetAreaId, StringComparison.Ordinal)) return true;
         float distance = GlobalPosition.DistanceTo(target.GlobalPosition);
         return distance >= EffectiveDisengageDistance;
     }

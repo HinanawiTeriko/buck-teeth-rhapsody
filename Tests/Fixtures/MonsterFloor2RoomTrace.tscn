@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Tests/Fixtures/MonsterFloor2RoomTrace.cs" id="1_trace"]
+[ext_resource type="PackedScene" path="res://Scenes/Game.tscn" id="2_game"]
+
+[node name="MonsterFloor2RoomTrace" type="Node"]
+script = ExtResource("1_trace")
+
+[node name="Game" parent="." instance=ExtResource("2_game")]

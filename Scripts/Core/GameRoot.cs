@@ -90,7 +90,12 @@ public partial class GameRoot : Node
     {
         if (!forceLock) return;
         foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
-            if (node is MonsterController monster) monster.ForceLockToTarget(useMonsterMaxDetectionDistance);
+            if (node is MonsterController monster)
+            {
+                monster.SetAreaContext(World.CurrentArea.AreaId);
+                monster.SetTargetAreaContext(World.CurrentArea.AreaId);
+                monster.ForceLockToTarget(useMonsterMaxDetectionDistance);
+            }
     }
 
     public override void _ExitTree()

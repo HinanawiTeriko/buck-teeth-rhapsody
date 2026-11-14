@@ -27,7 +27,7 @@ public partial class MonsterPortalTransitionTest : Node
         Vector2 sourcePortal = new(320, 0);
         Vector2 destinationArrival = new(640, 0);
         Vector2 start = monster.GlobalPosition;
-        if (!monster.BeginPortalTransition(sourcePortal, destinationArrival))
+        if (!monster.BeginPortalTransition(sourcePortal, destinationArrival, "destination"))
         {
             Fail("Monster refused a portal transition while chasing.");
             return;
