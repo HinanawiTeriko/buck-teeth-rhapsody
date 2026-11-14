@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Scripts/UI/TransitionOverlay.cs" id="script"]
 
 [node name="TransitionOverlay" type="CanvasLayer"]
+process_mode = 3
 script = ExtResource("script")
 layer = 100
 

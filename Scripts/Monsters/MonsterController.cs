@@ -29,8 +29,8 @@ public partial class MonsterController : CharacterBody2D
     [Export] public float MarkerArrivalDistance { get; set; } = 14f;
     /// <summary>区域切换时怪物仍在屏幕内，追上/进入前的等待时间。</summary>
     [Export] public float TransitionFollowDelay { get; set; } = 2f;
-    /// <summary>从源门走到入口的最长等待时间；超时后由世界切换逻辑让怪物脱战。</summary>
-    [Export] public float PortalTransitionTimeout { get; set; } = 8f;
+    /// <summary>怪物从目标门进入区域后的内侧偏移，避免与玩家重叠在门中心或被前景遮挡。</summary>
+    [Export] public float PortalEntryOffset { get; set; } = 600f;
     /// <summary>技能或难度系统使用的索敌倍率；1 表示使用基础仇恨距离。</summary>
     [Export(PropertyHint.Range, "0.1,10,0.05")] public float DetectionDistanceMultiplier { get; set; } = 1f;
     /// <summary>可选的目标节点路径；为空时尝试按 player 组或 Player 节点自动发现。</summary>

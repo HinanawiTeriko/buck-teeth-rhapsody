@@ -27,10 +27,12 @@ public partial class MonsterFloor2RoomTrace : Node
         await Frames(6);
         PrintState("before floor transition", game, monster);
 
-        bool upstairs = await game.World.TravelAsync("corridor_2", "StairsLeft");
-        await Frames(3);
+        bool upstairs = await TravelWhileCheckingPause(game, monster, "corridor_2", "StairsLeft");
+        await WaitForAreaAsync(monster, "corridor_2", 360);
         PrintState($"after stairs transition={upstairs}", game, monster);
         Assert(monster.CurrentAreaId == "corridor_2", "Monster entered the destination floor through the stairs.");
+        Assert(monster.GlobalPosition.DistanceTo(player.GlobalPosition) > 100,
+            "Monster does not disappear underneath the player at the stair center.");
 
         CorridorArea corridor2 = (CorridorArea)game.World.Areas["corridor_2"];
         PortalInteractable door = corridor2.GetNode<PortalInteractable>("Doors/Door11");
@@ -41,12 +43,14 @@ public partial class MonsterFloor2RoomTrace : Node
         await Frames(6);
         PrintState("before room transition", game, monster);
 
-        bool entered = await game.World.TravelAsync("room_201", "Front");
-        await Frames(3);
+        bool entered = await TravelWhileCheckingPause(game, monster, "room_201", "Front");
+        await WaitForAreaAsync(monster, "room_201", 360);
         PrintState($"after room transition={entered}", game, monster);
         Assert(monster.CurrentAreaId == "room_201", "Monster entered the room through its front door.");
-        Assert(monster.GlobalPosition.DistanceTo(player.GlobalPosition) < 2,
-            "Monster continues chasing after entering the room.");
+        Assert(monster.GlobalPosition.DistanceTo(player.GlobalPosition) > 300
+            && monster.GlobalPosition.DistanceTo(player.GlobalPosition) < 900,
+            "Monster continues chasing after entering the room from the inside of the doorway.");
+        Assert(monster.Sprite.Visible, "Monster sprite remains visible after centered door entry.");
         GD.Print("MONSTER FLOOR AND ROOM TRANSITIONS PASSED");
         GetTree().Quit();
     }
@@ -64,5 +68,24 @@ public partial class MonsterFloor2RoomTrace : Node
     private async Task Frames(int count)
     {
         for (int i = 0; i < count; i++) await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+    }
+
+    private async Task WaitForAreaAsync(MonsterController monster, string areaId, int maxFrames)
+    {
+        for (int i = 0; i < maxFrames && monster.CurrentAreaId != areaId; i++)
+            await Frames(1);
+    }
+
+    private async Task<bool> TravelWhileCheckingPause(GameRoot game, MonsterController monster,
+        string areaId, string spawnId)
+    {
+        Vector2 playerBefore = game.World.Player.GlobalPosition;
+        Task<bool> travel = game.World.TravelAsync(areaId, spawnId);
+        Assert(GetTree().Paused, "SceneTree pauses for the visual transition.");
+        bool result = await travel;
+        Assert(game.World.Player.GlobalPosition != playerBefore,
+            "Player moves after the transition completes.");
+        Assert(!GetTree().Paused, "SceneTree pause is restored after the transition.");
+        return result;
     }
 }

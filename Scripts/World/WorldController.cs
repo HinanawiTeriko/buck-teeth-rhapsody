@@ -84,6 +84,9 @@ public partial class WorldController : Node2D, IWorldService
         // 外部请求取消或整个游戏退出，任一条件都能中断本次切换。
         using (var linked = CancellationTokenSource.CreateLinkedTokenSource(_state.Lifetime, cancellationToken))
         {
+            SceneTree tree = GetTree();
+            bool wasPaused = tree.Paused;
+            bool pauseApplied = false;
             _interactions.ClearFocus();
             WorldAreaBase destination = _areas[areaId];
             destination.TryGetSpawn(spawnId, out Vector2 destinationSpawn);
@@ -91,12 +94,14 @@ public partial class WorldController : Node2D, IWorldService
             bool completed = false;
             try
             {
+                // 区域切换是一个原子过场：暂停玩家、怪物和区域模拟，只有 Always 节点的遮罩继续播放。
+                tree.Paused = true;
+                pauseApplied = true;
                 await _transition.FadeToAsync(1, linked.Token);
                 Activate(destination, destinationSpawn);
                 // 区域碰撞通过 SetDeferred 修改；等物理帧刷新后再恢复探索，避免旧重叠数据误选门。
-                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
                 linked.Token.ThrowIfCancellationRequested();
-                await WaitForMonsterTransitionsAsync(linked.Token);
                 await _transition.FadeToAsync(0, linked.Token);
                 completed = true;
                 return true;
@@ -107,6 +112,7 @@ public partial class WorldController : Node2D, IWorldService
                 else _transitionMonsters.Clear();
                 // 无论完成、取消或异常，都不能留下全屏遮挡。
                 _transition.Clear();
+                if (pauseApplied) tree.Paused = wasPaused;
             }
         }
     }
@@ -132,7 +138,9 @@ public partial class WorldController : Node2D, IWorldService
                 continue;
             }
 
-            if (monster.BeginPortalTransition(sourcePortal.InteractionPosition, destinationSpawn, destinationAreaId))
+            Vector2 monsterArrival = GetMonsterArrivalPosition(destinationAreaId, destinationSpawnId, destinationSpawn,
+                monster.PortalEntryOffset);
+            if (monster.BeginPortalTransition(sourcePortal.InteractionPosition, monsterArrival, destinationAreaId))
                 _transitionMonsters.Add(monster);
             else
                 monster.NotifyAreaTransition(false);
@@ -147,36 +155,6 @@ public partial class WorldController : Node2D, IWorldService
         _transitionMonsters.Clear();
     }
 
-    /// <summary>
-    /// 保持区域切换黑幕，直到追击怪物完成源入口到目标入口的转移。
-    /// 这样目标入口的跨区域定位不会在画面恢复后表现成从地图外飞入。
-    /// </summary>
-    private async Task WaitForMonsterTransitionsAsync(CancellationToken cancellationToken)
-    {
-        foreach (MonsterController monster in _transitionMonsters.ToArray())
-        {
-            if (!GodotObject.IsInstanceValid(monster) || !monster.IsPortalTransitionPending) continue;
-            TaskCompletionSource<bool> completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            void OnTransitionFollowRequested() => completed.TrySetResult(true);
-            monster.TransitionFollowRequested += OnTransitionFollowRequested;
-            try
-            {
-                Task timeout = Task.Delay(TimeSpan.FromSeconds(Mathf.Max(1, monster.PortalTransitionTimeout)), cancellationToken);
-                Task finished = await Task.WhenAny(completed.Task, timeout);
-                if (finished != completed.Task)
-                {
-                    await timeout;
-                    if (GodotObject.IsInstanceValid(monster)) monster.NotifyAreaTransition(false);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-            }
-            finally { monster.TransitionFollowRequested -= OnTransitionFollowRequested; }
-        }
-    }
-
     private bool IsMonsterOnScreen(MonsterController monster)
     {
         if (!monster.IsInsideTree()) return false;
@@ -189,6 +167,24 @@ public partial class WorldController : Node2D, IWorldService
         float zoom = Mathf.Max(0.1f, Player.Camera.Zoom.X);
         float worldRadius = viewportSize.Length() / zoom * 0.5f + 128f;
         return monster.GlobalPosition.DistanceTo(Player.GlobalPosition) <= worldRadius;
+    }
+
+    private Vector2 GetMonsterArrivalPosition(string destinationAreaId, string destinationSpawnId,
+        Vector2 playerSpawn, float requestedOffset)
+    {
+        if (!_areas.TryGetValue(destinationAreaId, out WorldAreaBase? destination)) return playerSpawn;
+        PortalInteractable? arrivalPortal = destination.GetInteractables().OfType<PortalInteractable>()
+            .FirstOrDefault(portal => portal.ArrivalId == destinationSpawnId);
+        if (arrivalPortal == null || requestedOffset <= 0) return playerSpawn;
+
+        // 房间门、走廊门和楼梯都从传送中心向一侧错开，避免怪物与玩家重叠在入口遮挡层中。
+        float localX = destination.ToLocal(arrivalPortal.GlobalPosition).X;
+        float direction = localX <= destination.Width * 0.5f ? 1f : -1f;
+        Vector2 candidate = playerSpawn + new Vector2(direction * requestedOffset, 0);
+        Rect2 bounds = destination.WorldBounds;
+        float margin = Mathf.Max(1, requestedOffset * 0.25f);
+        candidate.X = Mathf.Clamp(candidate.X, bounds.Position.X + margin, bounds.End.X - margin);
+        return destination.ProjectToGround(candidate);
     }
 
     /// <summary>按固定顺序激活目标；保持区域对象与其道具、剧情交互状态不变。</summary>
