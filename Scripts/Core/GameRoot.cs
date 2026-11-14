@@ -5,7 +5,9 @@ using Nago.Dialogue;
 using Nago.Effects;
 using Nago.Interaction;
 using Nago.Inventory;
+using Nago.Monsters;
 using Nago.Puzzles;
+using Nago.Skills;
 using Nago.UI;
 using Nago.World;
 
@@ -37,6 +39,8 @@ public partial class GameRoot : Node
     public TransitionOverlay Transition { get; private set; } = null!;
     /// <summary>始终跟随同一个玩家实例的视野蒙版。</summary>
     public VisibilityMask VisibilityMask { get; private set; } = null!;
+    /// <summary>固定在主场景中的技能控制器，负责能量、档位和外部效果请求。</summary>
+    public SkillController Skills { get; private set; } = null!;
     /// <summary>供所有交互对象共享的服务访问上下文。</summary>
     public InteractionContext Context { get; private set; } = null!;
 
@@ -54,17 +58,45 @@ public partial class GameRoot : Node
         Puzzles = Hud.GetNode<PuzzleHost>("Puzzles");
         Transition = GetNode<TransitionOverlay>("Transition");
         VisibilityMask = GetNode<VisibilityMask>("VisibilityMask");
+        Skills = GetNode<SkillController>("Skills");
         Context = new InteractionContext(this);
 
         // 此时只建立引用，先让全部服务认识同一个状态节点，再允许玩家开始探索。
         Dialogue.Bind(State);
         Puzzles.Bind(State);
         Cutscenes.Bind(State);
+        Skills.Bind(State);
         Interactions.Bind(Context);
         World.Bind(State, Transition, Interactions);
         World.Player.Bind(State);
         World.EnterInitialArea();
         // 初次传送与镜头边界已就绪，蒙版从正确的玩家画布位置开始显示。
         VisibilityMask.Bind(World.Player);
+        Skills.MaskProfileRequested += OnSkillMaskProfileRequested;
+        Skills.MonsterDetectionMultiplierRequested += OnSkillMonsterDetectionMultiplierRequested;
+        Skills.MonsterCaptureRequested += OnSkillMonsterCaptureRequested;
+        Hud.GetNode<SkillHud>("SkillHud").Bind(Skills);
+    }
+
+    private void OnSkillMaskProfileRequested(string profileId) => VisibilityMask.SetMaskProfile(profileId);
+
+    private void OnSkillMonsterDetectionMultiplierRequested(float multiplier)
+    {
+        foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
+            if (node is MonsterController monster) monster.SetDetectionDistanceMultiplier(multiplier);
+    }
+
+    private void OnSkillMonsterCaptureRequested(bool useMonsterMaxDetectionDistance, bool forceLock)
+    {
+        if (!forceLock) return;
+        foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
+            if (node is MonsterController monster) monster.ForceLockToTarget(useMonsterMaxDetectionDistance);
+    }
+
+    public override void _ExitTree()
+    {
+        Skills.MaskProfileRequested -= OnSkillMaskProfileRequested;
+        Skills.MonsterDetectionMultiplierRequested -= OnSkillMonsterDetectionMultiplierRequested;
+        Skills.MonsterCaptureRequested -= OnSkillMonsterCaptureRequested;
     }
 }

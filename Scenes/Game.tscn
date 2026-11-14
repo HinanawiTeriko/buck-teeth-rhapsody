@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/UI/TransitionOverlay.tscn" id="transition"]
 [ext_resource type="PackedScene" uid="uid://b8q5nkpk8ts0v" path="res://Scenes/Effects/VisibilityMask.tscn" id="visibility"]
 [ext_resource type="PackedScene" path="res://Scenes/World/World.tscn" id="world"]
+[ext_resource type="PackedScene" path="res://Scenes/Skills/SkillController.tscn" id="skills"]
 
 [node name="Game" type="Node" unique_id=983017805]
 script = ExtResource("script")
@@ -26,6 +27,8 @@ script = ExtResource("interactions")
 script = ExtResource("cutscenes")
 
 [node name="World" parent="." unique_id=1264304670 instance=ExtResource("world")]
+
+[node name="Skills" parent="." instance=ExtResource("skills")]
 
 [node name="Hud" parent="." unique_id=1633131726 instance=ExtResource("hud")]
 

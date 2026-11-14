@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://Scripts/UI/Hud.cs" id="script"]
 
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/UI/DialoguePanel.tscn" id="dialogue"]
 
 [ext_resource type="PackedScene" path="res://Scenes/UI/PuzzleHost.tscn" id="puzzles"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/SkillHud.tscn" id="skill_hud"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("script")
@@ -21,6 +22,8 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("theme")
+
+[node name="SkillHud" parent="." instance=ExtResource("skill_hud")]
 
 [node name="Puzzles" parent="." instance=ExtResource("puzzles")]
 visible = false

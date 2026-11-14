@@ -50,7 +50,15 @@ game.VisibilityMask.SetMaskProfile("min_plus");
 game.VisibilityMask.SetMaskProfile("max");
 ```
 
-`SetMaskProfile()` 会同时更新纹理、原图尺寸、锚点和范围倍率，因此不会因为换图而沿用旧锚点。`SetMask(texture, sourceSize, sourceAnchor)` 仍保留给临时或外部生成的自定义蒙版；正式内容优先使用三个档案。本轮没有自行增加技能、消耗或扩大视野的规则。
+`SetMaskProfile()` 会同时更新纹理、原图尺寸、锚点和范围倍率，因此不会因为换图而沿用旧锚点。`SetMask(texture, sourceSize, sourceAnchor)` 仍保留给临时或外部生成的自定义蒙版；正式内容优先使用三个档案。
+
+技能控制器已预置在 `Scenes/Game.tscn`，默认使用 `L` 键切换：一档请求 `min` 蒙版，二档提高怪物索敌倍率并发出谜题线索扩展信号，三档请求 `max` 蒙版并在可配置延迟后发出强制锁定请求。参数位于 `Resources/Skills/DefaultSkillProfile.tres`，能量条位于 `Scenes/UI/SkillHud.tscn`。
+
+## 对话与怪物
+
+`Scenes/UI/DialogueBox.tscn` 是独立对话框场景。`DialoguePanel` 支持传入本次会话文本、运行时替换当前台词或追加台词；默认暂停场景树，也可以通过 `DialoguePausePolicy` 切换为只占用输入或允许世界继续运行。剧情文本资源放在 `Resources/Story/`。
+
+`Scenes/Actors/Monster.tscn` 使用 `AnimatedSprite2D` 和占位 SVG。把任意数量的 `Scenes/World/MonsterPatrolMarker.tscn` 放到正式区域后，怪物会按 group 动态发现标记；巡逻／追击速度、仇恨距离、脱战距离、动画键和区域切换等待都可以在 Inspector 调整。当前没有替正式地图添加怪物或巡逻标记，正式布局由设计负责人在编辑器中决定。
 
 ## 房间与入口编辑
 

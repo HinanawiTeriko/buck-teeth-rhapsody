@@ -12,6 +12,8 @@ namespace Nago.Monsters;
 [GlobalClass]
 public partial class MonsterController : CharacterBody2D
 {
+    public const string GroupName = "monsters";
+
     [Signal] public delegate void StateChangedEventHandler(int state);
     /// <summary>区域切换后怪物可见且等待结束时发出；监听者负责把怪物带入目标区域。</summary>
     [Signal] public delegate void TransitionFollowRequestedEventHandler();
@@ -28,6 +30,8 @@ public partial class MonsterController : CharacterBody2D
     [Export] public float MarkerArrivalDistance { get; set; } = 14f;
     /// <summary>区域切换时怪物仍在屏幕内，追上/进入前的等待时间。</summary>
     [Export] public float TransitionFollowDelay { get; set; } = 2f;
+    /// <summary>技能或难度系统使用的索敌倍率；1 表示使用基础仇恨距离。</summary>
+    [Export(PropertyHint.Range, "0.1,10,0.05")] public float DetectionDistanceMultiplier { get; set; } = 1f;
     /// <summary>可选的目标节点路径；为空时尝试按 player 组或 Player 节点自动发现。</summary>
     [Export] public NodePath TargetPath { get; set; } = new();
     /// <summary>为空时使用世界中所有已启用标记；填写后只消费同名路线。</summary>
@@ -63,6 +67,28 @@ public partial class MonsterController : CharacterBody2D
         CallDeferred(MethodName.RefreshPatrolMarkers);
         SetState(StartPatrolling ? MonsterState.Patrolling : MonsterState.Idle);
         PlayIdleAnimation();
+    }
+
+    public override void _EnterTree() => AddToGroup(GroupName);
+
+    /// <summary>由技能或难度系统调整索敌范围，不改变怪物自身的基础 Inspector 配置。</summary>
+    public void SetDetectionDistanceMultiplier(float multiplier) =>
+        DetectionDistanceMultiplier = Mathf.Max(0.1f, multiplier);
+
+    /// <summary>
+    /// 将怪物放到目标周围的有效索敌边缘并立即锁定。
+    /// 这是三档技能的集成入口；真正的传送时机仍由技能控制器决定。
+    /// </summary>
+    public bool ForceLockToTarget(bool useMaxDetectionDistance = true)
+    {
+        Target ??= ResolveTarget();
+        if (Target == null || !GodotObject.IsInstanceValid(Target) || !Target.IsInsideTree()) return false;
+        Vector2 offset = GlobalPosition - Target.GlobalPosition;
+        Vector2 direction = offset.LengthSquared() > 0.001f ? offset.Normalized() : Vector2.Right;
+        if (useMaxDetectionDistance)
+            GlobalPosition = Target.GlobalPosition + direction * EffectiveAggroDistance;
+        SetState(MonsterState.Chasing);
+        return true;
     }
 
     public override void _PhysicsProcess(double delta)
@@ -162,7 +188,7 @@ public partial class MonsterController : CharacterBody2D
     protected virtual bool CanDetectTarget(PlayerController target)
     {
         if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree() || target.IsHidden) return false;
-        return GlobalPosition.DistanceTo(target.GlobalPosition) <= Mathf.Max(0, AggroDistance);
+        return GlobalPosition.DistanceTo(target.GlobalPosition) <= EffectiveAggroDistance;
     }
 
     /// <summary>保留给不同怪物或技能覆盖的脱战规则，默认脱战距离严格大于仇恨距离。</summary>
@@ -173,7 +199,9 @@ public partial class MonsterController : CharacterBody2D
         return distance >= EffectiveDisengageDistance;
     }
 
-    protected float EffectiveDisengageDistance => Mathf.Max(DisengageDistance, AggroDistance + 1f);
+    protected float EffectiveAggroDistance => Mathf.Max(0, AggroDistance) * Mathf.Max(0.1f, DetectionDistanceMultiplier);
+
+    protected float EffectiveDisengageDistance => Mathf.Max(DisengageDistance, EffectiveAggroDistance + 1f);
 
     private bool ShouldAcquireTarget(PlayerController target) => State != MonsterState.Chasing && CanDetectTarget(target);
 
