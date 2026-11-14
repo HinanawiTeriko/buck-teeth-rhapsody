@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Actors/Monster.tscn" id="1_monster"]
+[ext_resource type="PackedScene" path="res://Scenes/World/MonsterPatrolMarker.tscn" id="2_marker"]
+
+[node name="MonsterFixture" type="Node2D"]
+
+[node name="PatrolRoute" type="Node2D" parent="."]
+
+[node name="MarkerA" parent="PatrolRoute" instance=ExtResource("2_marker")]
+position = Vector2(120, 300)
+Order = 0
+
+[node name="MarkerB" parent="PatrolRoute" instance=ExtResource("2_marker")]
+position = Vector2(420, 300)
+Order = 1
+
+[node name="MarkerC" parent="PatrolRoute" instance=ExtResource("2_marker")]
+position = Vector2(420, 520)
+Order = 2
+
+[node name="Monster" parent="." instance=ExtResource("1_monster")]
+position = Vector2(120, 300)
+
