@@ -1,0 +1,284 @@
+using Godot;
+using Nago.Actors;
+
+namespace Nago.Monsters;
+
+/// <summary>
+/// 可集成到世界场景的基础怪物控制器。
+/// 巡逻标记从 SceneTree 的 MonsterPatrolMarker 类型组动态发现，追击和脱战距离、速度、
+/// 区域切换延迟均由 Inspector 配置。WorldController 后续可调用 NotifyAreaTransition，
+/// 不需要修改怪物的巡逻实现即可加入跨房间追踪策略。
+/// </summary>
+[GlobalClass]
+public partial class MonsterController : CharacterBody2D
+{
+    [Signal] public delegate void StateChangedEventHandler(int state);
+    /// <summary>区域切换后怪物可见且等待结束时发出；监听者负责把怪物带入目标区域。</summary>
+    [Signal] public delegate void TransitionFollowRequestedEventHandler();
+
+    /// <summary>巡逻速度；默认低于玩家的 420 像素／秒。</summary>
+    [Export] public float PatrolSpeed { get; set; } = 160f;
+    /// <summary>追击速度；默认仍低于玩家速度，具体值可在 Inspector 调整。</summary>
+    [Export] public float ChaseSpeed { get; set; } = 280f;
+    /// <summary>发现玩家的距离；后续技能或难度策略可覆盖 CanDetectTarget。</summary>
+    [Export] public float AggroDistance { get; set; } = 700f;
+    /// <summary>脱战距离；运行时至少比 AggroDistance 大 1 像素。</summary>
+    [Export] public float DisengageDistance { get; set; } = 1050f;
+    /// <summary>目标到达巡逻点的容差，避免浮点误差导致点位无法切换。</summary>
+    [Export] public float MarkerArrivalDistance { get; set; } = 14f;
+    /// <summary>区域切换时怪物仍在屏幕内，追上/进入前的等待时间。</summary>
+    [Export] public float TransitionFollowDelay { get; set; } = 2f;
+    /// <summary>可选的目标节点路径；为空时尝试按 player 组或 Player 节点自动发现。</summary>
+    [Export] public NodePath TargetPath { get; set; } = new();
+    /// <summary>为空时使用世界中所有已启用标记；填写后只消费同名路线。</summary>
+    [Export] public string PatrolRouteId { get; set; } = "";
+    /// <summary>巡逻点的顺序策略；点位由场景作者自由增删。</summary>
+    [Export] public MonsterPatrolMode PatrolMode { get; set; } = MonsterPatrolMode.OrderedLoop;
+    /// <summary>启动时没有标记也保留 Idle，待场景或代码调用 RefreshPatrolMarkers 后可恢复巡逻。</summary>
+    [Export] public bool StartPatrolling { get; set; } = true;
+    /// <summary>动画资源的待机键；后续可在 Monster.tscn 中替换 SpriteFrames。</summary>
+    [Export] public StringName IdleAnimation { get; set; } = "idle";
+    /// <summary>动画资源的移动键；后续可在 Monster.tscn 中替换 SpriteFrames。</summary>
+    [Export] public StringName WalkAnimation { get; set; } = "walk";
+
+    public MonsterState State { get; private set; } = MonsterState.Idle;
+    public AnimatedSprite2D Sprite { get; private set; } = null!;
+    public PlayerController? Target { get; private set; }
+    public int PatrolMarkerCount => _markers.Count;
+    public bool IsTransitionFollowPending => State == MonsterState.TransitionWaiting;
+
+    private readonly List<MonsterPatrolMarker> _markers = [];
+    private readonly RandomNumberGenerator _random = new();
+    private int _markerIndex = -1;
+    private int _patrolDirection = 1;
+    private float _transitionRemaining;
+    private CollisionShape2D? _collision;
+
+    public override void _Ready()
+    {
+        Sprite = GetNode<AnimatedSprite2D>("AnimatedSprite2D");
+        _collision = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
+        _random.Randomize();
+        Target = ResolveTarget();
+        CallDeferred(MethodName.RefreshPatrolMarkers);
+        SetState(StartPatrolling ? MonsterState.Patrolling : MonsterState.Idle);
+        PlayIdleAnimation();
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        float step = Mathf.Max(0, (float)delta);
+        if (State == MonsterState.TransitionWaiting)
+        {
+            Velocity = Vector2.Zero;
+            _transitionRemaining -= step;
+            PlayIdleAnimation();
+            if (_transitionRemaining <= 0)
+            {
+                SetState(MonsterState.Chasing);
+                EmitSignal(SignalName.TransitionFollowRequested);
+            }
+            return;
+        }
+
+        Target ??= ResolveTarget();
+        if (Target != null && ShouldAcquireTarget(Target))
+            SetState(MonsterState.Chasing);
+
+        switch (State)
+        {
+            case MonsterState.Chasing:
+                if (Target == null || ShouldDisengage(Target))
+                {
+                    Disengage();
+                    break;
+                }
+                MoveTowards(Target.GlobalPosition, Mathf.Max(0, ChaseSpeed));
+                break;
+            case MonsterState.Patrolling:
+                Patrol(step);
+                break;
+            default:
+                Velocity = Vector2.Zero;
+                PlayIdleAnimation();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// 重新扫描全场标记。区域场景进入树后会自动发现；运行时增删标记后也可由集成层显式调用。
+    /// </summary>
+    public void RefreshPatrolMarkers()
+    {
+        _markers.Clear();
+        foreach (Node node in GetTree().GetNodesInGroup(MonsterPatrolMarker.GroupName))
+        {
+            if (node is not MonsterPatrolMarker marker || !GodotObject.IsInstanceValid(marker) || !marker.Enabled)
+                continue;
+            if (!string.IsNullOrWhiteSpace(PatrolRouteId) && marker.RouteId != PatrolRouteId)
+                continue;
+            _markers.Add(marker);
+        }
+
+        _markers.Sort(static (left, right) =>
+        {
+            int order = left.Order.CompareTo(right.Order);
+            return order != 0 ? order : left.GetPath().ToString().CompareTo(right.GetPath().ToString(), StringComparison.Ordinal);
+        });
+        _markerIndex = _markers.Count == 0 ? -1 : Mathf.Clamp(_markerIndex, 0, _markers.Count - 1);
+        if (_markers.Count > 0 && State == MonsterState.Idle && StartPatrolling)
+            SetState(MonsterState.Patrolling);
+    }
+
+    /// <summary>
+    /// 通知怪物玩家正在切换楼层或进入房间。
+    /// 屏幕外立即脱战；仍在屏幕内则等待可配置时长，再发出追入信号。
+    /// </summary>
+    public void NotifyAreaTransition(bool monsterVisibleOnScreen)
+    {
+        if (!monsterVisibleOnScreen)
+        {
+            Disengage();
+            return;
+        }
+
+        if (State != MonsterState.Chasing || Target == null) return;
+        _transitionRemaining = Mathf.Max(0, TransitionFollowDelay);
+        SetState(_transitionRemaining <= 0 ? MonsterState.Chasing : MonsterState.TransitionWaiting);
+        if (_transitionRemaining <= 0) EmitSignal(SignalName.TransitionFollowRequested);
+    }
+
+    /// <summary>显式指定目标，供 WorldController 或怪物管理器在场景集成时注入。</summary>
+    public void SetTarget(PlayerController? target) => Target = target;
+
+    /// <summary>立即清除锁定并回到巡逻；区域外停用时不销毁怪物实例。</summary>
+    public void Disengage()
+    {
+        Velocity = Vector2.Zero;
+        SetState(_markers.Count > 0 && StartPatrolling ? MonsterState.Patrolling : MonsterState.Idle);
+    }
+
+    /// <summary>保留给不同怪物或技能覆盖的发现规则；基础实现只检查目标、躲藏和距离。</summary>
+    protected virtual bool CanDetectTarget(PlayerController target)
+    {
+        if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree() || target.IsHidden) return false;
+        return GlobalPosition.DistanceTo(target.GlobalPosition) <= Mathf.Max(0, AggroDistance);
+    }
+
+    /// <summary>保留给不同怪物或技能覆盖的脱战规则，默认脱战距离严格大于仇恨距离。</summary>
+    protected virtual bool ShouldDisengageFromTarget(PlayerController target)
+    {
+        if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree() || target.IsHidden) return true;
+        float distance = GlobalPosition.DistanceTo(target.GlobalPosition);
+        return distance >= EffectiveDisengageDistance;
+    }
+
+    protected float EffectiveDisengageDistance => Mathf.Max(DisengageDistance, AggroDistance + 1f);
+
+    private bool ShouldAcquireTarget(PlayerController target) => State != MonsterState.Chasing && CanDetectTarget(target);
+
+    private bool ShouldDisengage(PlayerController target) => ShouldDisengageFromTarget(target);
+
+    private void Patrol(float delta)
+    {
+        if (_markers.Count == 0)
+        {
+            Velocity = Vector2.Zero;
+            SetState(MonsterState.Idle);
+            PlayIdleAnimation();
+            return;
+        }
+
+        _markers.RemoveAll(marker => !GodotObject.IsInstanceValid(marker) || !marker.Enabled);
+        if (_markers.Count == 0)
+        {
+            Velocity = Vector2.Zero;
+            SetState(MonsterState.Idle);
+            PlayIdleAnimation();
+            return;
+        }
+
+        if (_markerIndex < 0 || _markerIndex >= _markers.Count) _markerIndex = 0;
+        MonsterPatrolMarker marker = _markers[_markerIndex];
+        if (GlobalPosition.DistanceTo(marker.GlobalPosition) <= Mathf.Max(0, MarkerArrivalDistance))
+        {
+            AdvanceMarker();
+            marker = _markers[_markerIndex];
+        }
+
+        MoveTowards(marker.GlobalPosition, Mathf.Max(0, PatrolSpeed));
+    }
+
+    private void AdvanceMarker()
+    {
+        if (_markers.Count <= 1) return;
+        switch (PatrolMode)
+        {
+            case MonsterPatrolMode.Random:
+                _markerIndex = _random.RandiRange(0, _markers.Count - 1);
+                break;
+            case MonsterPatrolMode.OrderedPingPong:
+                if (_markerIndex == 0) _patrolDirection = 1;
+                else if (_markerIndex == _markers.Count - 1) _patrolDirection = -1;
+                _markerIndex = Mathf.Clamp(_markerIndex + _patrolDirection, 0, _markers.Count - 1);
+                break;
+            default:
+                _markerIndex = (_markerIndex + 1) % _markers.Count;
+                break;
+        }
+    }
+
+    private void MoveTowards(Vector2 destination, float speed)
+    {
+        Vector2 offset = destination - GlobalPosition;
+        if (offset.LengthSquared() <= 0.0001f)
+        {
+            Velocity = Vector2.Zero;
+            PlayIdleAnimation();
+            return;
+        }
+
+        Velocity = offset.Normalized() * speed;
+        MoveAndSlide();
+        bool moving = Velocity.LengthSquared() > 0.01f;
+        if (moving && Sprite != null)
+        {
+            Sprite.FlipH = Velocity.X < 0;
+            PlayAnimation(WalkAnimation);
+        }
+        else PlayIdleAnimation();
+    }
+
+    private void SetState(MonsterState state)
+    {
+        if (State == state) return;
+        State = state;
+        EmitSignal(SignalName.StateChanged, (int)State);
+    }
+
+    private PlayerController? ResolveTarget()
+    {
+        if (!TargetPath.IsEmpty)
+            return GetNodeOrNull<PlayerController>(TargetPath);
+        foreach (Node node in GetTree().GetNodesInGroup("player"))
+            if (node is PlayerController player) return player;
+        return GetTree().Root.FindChild("Player", true, false) as PlayerController;
+    }
+
+    private void PlayAnimation(StringName animation)
+    {
+        if (Sprite?.SpriteFrames == null || !Sprite.SpriteFrames.HasAnimation(animation)) return;
+        if (Sprite.Animation != animation || !Sprite.IsPlaying()) Sprite.Play(animation);
+    }
+
+    private void PlayIdleAnimation()
+    {
+        if (Sprite?.SpriteFrames == null) return;
+        if (Sprite.SpriteFrames.HasAnimation(IdleAnimation))
+        {
+            PlayAnimation(IdleAnimation);
+            return;
+        }
+        Sprite.Stop();
+    }
+}

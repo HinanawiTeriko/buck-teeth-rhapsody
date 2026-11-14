@@ -1,0 +1,45 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Monsters/MonsterController.cs" id="1_controller"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/monster_placeholder.svg" id="2_texture"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_monster"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 96, 128)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_monster"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_monster")}],
+"loop": true,
+"name": &"idle",
+"speed": 2.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_monster")}],
+"loop": true,
+"name": &"walk",
+"speed": 6.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape_monster"]
+radius = 38.0
+
+[node name="Monster" type="CharacterBody2D"]
+script = ExtResource("1_controller")
+PatrolSpeed = 160.0
+ChaseSpeed = 280.0
+AggroDistance = 700.0
+DisengageDistance = 1050.0
+TransitionFollowDelay = 2.0
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_monster")
+animation = &"idle"
+centered = false
+position = Vector2(-48, -128)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -38)
+shape = SubResource("CircleShape_monster")
+
+[node name="DetectionAnchor" type="Marker2D" parent="."]
+position = Vector2(0, -64)
