@@ -25,7 +25,6 @@ public partial class WorldController : Node2D, IWorldService
     private GameState _state = null!;
     private TransitionOverlay _transition = null!;
     private InteractionController _interactions = null!;
-    private readonly List<MonsterController> _transitionMonsters = [];
     private readonly Dictionary<MonsterController, MonsterController.DisengagedEventHandler> _monsterDisengageHandlers = [];
     /// <summary>按唯一 AreaId 索引的区域，只读暴露给内容查询与验证工具。</summary>
     public IReadOnlyDictionary<string, WorldAreaBase> Areas => _areas;
@@ -75,89 +74,86 @@ public partial class WorldController : Node2D, IWorldService
     public bool HasDestination(string areaId, string spawnId) =>
         _areas.TryGetValue(areaId, out WorldAreaBase? area) && area.TryGetSpawn(spawnId, out _);
 
-    /// <summary>
-    /// 验证目标、占用输入、淡出、激活区域、等待物理刷新、淡入，最后归还输入。
-    /// 取消不会回滚已经完成的区域激活，但 finally 会清除切换遮罩，using 会释放输入占用。
-    /// </summary>
-    public async Task<bool> TravelAsync(string areaId, string spawnId, CancellationToken cancellationToken = default)
+    /// <summary>前往指定落点；玩家站在通往该落点的门口时，该门可作为怪物追击的路径。</summary>
+    public Task<bool> TravelAsync(string areaId, string spawnId, CancellationToken cancellationToken = default)
     {
-        if (!HasDestination(areaId, spawnId) || !_state.TryAcquire(GameplayMode.Transition, out IDisposable? lease)) return false;
+        PortalInteractable? sourcePortal = CurrentArea?.GetInteractables().OfType<PortalInteractable>()
+            .Where(portal => portal.InteractionEnabled && portal.TargetAreaId == areaId
+                && portal.TargetSpawnId == spawnId && IsPlayerAtPortal(portal))
+            .MinBy(portal => portal.InteractionPosition.DistanceSquaredTo(Player.GlobalPosition));
+        return TravelAsync(areaId, spawnId, sourcePortal, cancellationToken);
+    }
+
+    /// <summary>保留玩家实际使用的门，支持同一区域内有多扇门通往同一落点。</summary>
+    internal Task<bool> TravelThroughPortalAsync(PortalInteractable portal, CancellationToken cancellationToken) =>
+        TravelAsync(portal.TargetAreaId, portal.TargetSpawnId, IsPlayerAtPortal(portal) ? portal : null,
+            cancellationToken);
+
+    private bool IsPlayerAtPortal(PortalInteractable portal) =>
+        Player.GlobalPosition.DistanceTo(portal.InteractionPosition) <= portal.InteractionRadius;
+
+    private async Task<bool> TravelAsync(string areaId, string spawnId, PortalInteractable? sourcePortal,
+        CancellationToken cancellationToken)
+    {
+        if (!_areas.TryGetValue(areaId, out WorldAreaBase? destination)
+            || !destination.TryGetSpawn(spawnId, out Vector2 destinationSpawn)
+            || !_state.TryAcquire(GameplayMode.Transition, out IDisposable? lease)) return false;
+
         using (lease)
-        // 外部请求取消或整个游戏退出，任一条件都能中断本次切换。
         using (var linked = CancellationTokenSource.CreateLinkedTokenSource(_state.Lifetime, cancellationToken))
         {
             SceneTree tree = GetTree();
             bool wasPaused = tree.Paused;
-            bool pauseApplied = false;
             _interactions.ClearFocus();
-            WorldAreaBase destination = _areas[areaId];
-            destination.TryGetSpawn(spawnId, out Vector2 destinationSpawn);
-            PrepareMonsterTransitions(areaId, spawnId, destinationSpawn);
-            bool completed = false;
             try
             {
-                // 区域切换是一个原子过场：暂停玩家、怪物和区域模拟，只有 Always 节点的遮罩继续播放。
+                // 遮罩播放期间冻结玩家和怪物。追击的走门和倒计时随探索一起恢复。
                 tree.Paused = true;
-                pauseApplied = true;
                 await _transition.FadeToAsync(1, linked.Token);
+                linked.Token.ThrowIfCancellationRequested();
+                UpdateMonsterPursuit(destination, spawnId, sourcePortal);
                 Activate(destination, destinationSpawn);
-                // 区域碰撞通过 SetDeferred 修改；等物理帧刷新后再恢复探索，避免旧重叠数据误选门。
+                // 区域碰撞通过 SetDeferred 修改；等待物理帧再恢复探索。
                 await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
                 linked.Token.ThrowIfCancellationRequested();
                 await _transition.FadeToAsync(0, linked.Token);
-                completed = true;
                 return true;
             }
             finally
             {
-                if (!completed) CancelPendingMonsterTransitions();
-                else _transitionMonsters.Clear();
-                // 无论完成、取消或异常，都不能留下全屏遮挡。
+                // 玩家切区前取消时保持原追击，切区后取消时保留已激活的区域及对应追击。
                 _transition.Clear();
-                if (pauseApplied) tree.Paused = wasPaused;
+                tree.Paused = wasPaused;
             }
         }
     }
 
-    /// <summary>
-    /// 在区域切换开始前按最终画布位置判断怪物是否仍在屏幕内。
-    /// 屏幕内的怪物沿本次使用的源门／楼梯走到目标入口；不创建或移动任何正式内容节点。
-    /// </summary>
-    private void PrepareMonsterTransitions(string destinationAreaId, string destinationSpawnId, Vector2 destinationSpawn)
+    private void UpdateMonsterPursuit(WorldAreaBase destination, string spawnId, PortalInteractable? sourcePortal)
     {
-        _transitionMonsters.Clear();
-        PortalInteractable? sourcePortal = CurrentArea?.GetInteractables().OfType<PortalInteractable>()
-            .FirstOrDefault(portal => portal.TargetAreaId == destinationAreaId
-                && portal.TargetSpawnId == destinationSpawnId);
+        if (CurrentArea == null || CurrentArea == destination) return;
+        PortalInteractable? arrivalPortal = destination.GetInteractables().OfType<PortalInteractable>()
+            .FirstOrDefault(portal => portal.ArrivalId == spawnId);
 
         foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
         {
-            if (node is not MonsterController monster || !GodotObject.IsInstanceValid(monster)) continue;
-            bool visible = IsMonsterOnScreen(monster);
-            if (!visible || sourcePortal == null)
+            if (node is not MonsterController monster || monster.Target != Player) continue;
+            if (monster.IsPursuitPortalTransitionPending)
             {
-                monster.NotifyAreaTransition(false);
+                // 玩家可能在怪物抵达前折返或继续切区，旧的追击入口此时已失效。
+                monster.CancelPortalPursuit(destination.AreaId);
                 continue;
             }
-
-            if (monster.BeginPortalTransition(sourcePortal.InteractionPosition, destinationSpawn, destinationAreaId))
-                _transitionMonsters.Add(monster);
-            else
-                monster.NotifyAreaTransition(false);
+            if (monster.State != MonsterState.Chasing || monster.CurrentAreaId != CurrentArea.AreaId) continue;
+            if (sourcePortal == null || arrivalPortal == null || !IsMonsterOnScreen(monster)
+                || !monster.BeginPortalTransition(sourcePortal.InteractionPosition, arrivalPortal.InteractionPosition,
+                    destination.AreaId))
+                monster.Disengage();
         }
-    }
-
-    /// <summary>切换取消或异常时恢复仍在等待的怪物，避免残留 TransitionWaiting 状态。</summary>
-    private void CancelPendingMonsterTransitions()
-    {
-        foreach (MonsterController monster in _transitionMonsters.ToArray())
-            if (GodotObject.IsInstanceValid(monster)) monster.NotifyAreaTransition(false);
-        _transitionMonsters.Clear();
     }
 
     private bool IsMonsterOnScreen(MonsterController monster)
     {
-        if (!monster.IsInsideTree()) return false;
+        if (!monster.IsVisibleInTree()) return false;
         Vector2 screenPosition = monster.GetGlobalTransformWithCanvas() * Vector2.Zero;
         if (GetViewport().GetVisibleRect().Grow(64).HasPoint(screenPosition)) return true;
 

@@ -10,7 +10,18 @@ namespace Nago.Tests;
 /// <summary>回归验证：同一只怪物从一楼楼梯进入二楼，再从二楼房门进入房间。</summary>
 public partial class MonsterFloor2RoomTrace : Node
 {
-    public override void _Ready() => _ = RunAsync();
+    public override async void _Ready()
+    {
+        try
+        {
+            await RunAsync();
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"MONSTER FLOOR AND ROOM TRANSITIONS FAILED: {exception}");
+            GetTree().Quit(1);
+        }
+    }
 
     private async Task RunAsync()
     {
@@ -27,12 +38,15 @@ public partial class MonsterFloor2RoomTrace : Node
         await Frames(6);
         PrintState("before floor transition", game, monster);
 
-        bool upstairs = await TravelWhileCheckingPause(game, monster, "corridor_2", "StairsLeft");
+        bool upstairs = await TravelWhileCheckingPause(game, "corridor_2", "StairsLeft");
         await WaitForAreaAsync(monster, "corridor_2", 360);
         PrintState($"after stairs transition={upstairs}", game, monster);
         Assert(monster.CurrentAreaId == "corridor_2", "Monster entered the destination floor through the stairs.");
-        Assert(monster.GlobalPosition.DistanceTo(player.GlobalPosition) > 100,
-            "Monster does not disappear underneath the player at the stair center.");
+        Assert(monster.GlobalPosition.IsEqualApprox(player.GlobalPosition),
+            "A stationary player and a pursuing monster arrive at the same stair center.");
+        await Frames(4);
+        Assert(monster.CurrentAreaId == "corridor_2" && monster.State == MonsterState.Chasing,
+            "Sharing the stair center does not trigger another transfer.");
 
         CorridorArea corridor2 = (CorridorArea)game.World.Areas["corridor_2"];
         PortalInteractable door = corridor2.GetNode<PortalInteractable>("Doors/Door11");
@@ -43,14 +57,15 @@ public partial class MonsterFloor2RoomTrace : Node
         await Frames(6);
         PrintState("before room transition", game, monster);
 
-        bool entered = await TravelWhileCheckingPause(game, monster, "room_201", "Front");
+        bool entered = await TravelWhileCheckingPause(game, "room_201", "Front");
         await WaitForAreaAsync(monster, "room_201", 360);
         PrintState($"after room transition={entered}", game, monster);
         Assert(monster.CurrentAreaId == "room_201", "Monster entered the room through its front door.");
-        Assert(monster.GlobalPosition.DistanceTo(player.GlobalPosition) > 300
-            && monster.GlobalPosition.DistanceTo(player.GlobalPosition) < 900,
-            "Monster continues chasing after entering the room from the inside of the doorway.");
-        Assert(monster.Sprite.Visible, "Monster sprite remains visible after centered door entry.");
+        PortalInteractable front = game.World.CurrentArea.GetNode<PortalInteractable>("Exits/FrontDoor");
+        Assert(monster.GlobalPosition.IsEqualApprox(front.InteractionPosition),
+            "The monster enters at the center of the room door.");
+        Assert(monster.State == MonsterState.Chasing && monster.Sprite.IsVisibleInTree(),
+            "The monster continues pursuing a player at the room entrance.");
 
         RoomArea room201 = (RoomArea)game.World.Areas["room_201"];
         player.WarpTo(room201.GlobalPosition + new Vector2(3200, room201.WalkY));
@@ -59,15 +74,27 @@ public partial class MonsterFloor2RoomTrace : Node
         Assert(monster.CurrentAreaId == "corridor_2", "A monster that loses aggro in a room returns through its room door.");
         Assert(monster.State == MonsterState.Patrolling || monster.State == MonsterState.TransitionToPortal,
             "The returning monster resumes patrol logic instead of reacquiring the player.");
+
+        player.WarpTo(front.InteractionPosition);
+        Assert(await game.World.TravelAsync("corridor_2", "Door11"), "The player leaves the dorm.");
+        monster.SetAreaContext("corridor_2");
+        monster.GlobalPosition = door.InteractionPosition - new Vector2(300, 0);
+        monster.Disengage();
+        await Frames(6);
+        Assert(monster.State == MonsterState.Chasing, "The monster acquires the player again in the corridor.");
+        Assert(await game.World.TravelAsync("room_201", "Front"), "The player enters the dorm again.");
+        player.WarpTo(front.InteractionPosition + new Vector2(850, 0));
+        await WaitForAreaAsync(monster, "room_201", 360);
+        Assert(monster.CurrentAreaId == "room_201", "The monster follows the door even if the player runs ahead.");
+        Assert(monster.State != MonsterState.Chasing,
+            "Room entry checks detection range even when the player is still within ordinary disengage range.");
         GD.Print("MONSTER FLOOR AND ROOM TRANSITIONS PASSED");
         GetTree().Quit();
     }
 
-    private void Assert(bool condition, string message)
+    private static void Assert(bool condition, string message)
     {
-        if (condition) return;
-        GD.PushError($"MONSTER FLOOR AND ROOM TRANSITIONS FAILED: {message}");
-        GetTree().Quit(1);
+        if (!condition) throw new InvalidOperationException(message);
     }
 
     private void PrintState(string label, GameRoot game, MonsterController monster) =>
@@ -84,8 +111,7 @@ public partial class MonsterFloor2RoomTrace : Node
             await Frames(1);
     }
 
-    private async Task<bool> TravelWhileCheckingPause(GameRoot game, MonsterController monster,
-        string areaId, string spawnId)
+    private async Task<bool> TravelWhileCheckingPause(GameRoot game, string areaId, string spawnId)
     {
         Vector2 playerBefore = game.World.Player.GlobalPosition;
         Task<bool> travel = game.World.TravelAsync(areaId, spawnId);

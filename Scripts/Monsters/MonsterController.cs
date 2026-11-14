@@ -15,7 +15,7 @@ public partial class MonsterController : CharacterBody2D
     public const string GroupName = "monsters";
 
     [Signal] public delegate void StateChangedEventHandler(int state);
-    /// <summary>区域切换后怪物可见且等待结束时发出；监听者负责把怪物带入目标区域。</summary>
+    /// <summary>怪物抵达目标入口时发出。</summary>
     [Signal] public delegate void TransitionFollowRequestedEventHandler();
     [Signal] public delegate void DisengagedEventHandler();
 
@@ -55,6 +55,7 @@ public partial class MonsterController : CharacterBody2D
     public bool IsTransitionFollowPending => State == MonsterState.TransitionWaiting;
     /// <summary>是否仍在执行“走到源入口并进入目标区域”的转移流程。</summary>
     public bool IsPortalTransitionPending => State is MonsterState.TransitionToPortal or MonsterState.TransitionWaiting;
+    internal bool IsPursuitPortalTransitionPending => IsPortalTransitionPending && !_transitionResumePatrol;
     /// <summary>怪物当前所在的 authored 区域；空值表示尚未由世界服务绑定。</summary>
     public string CurrentAreaId { get; private set; } = "";
     /// <summary>玩家当前所在区域，由 WorldController 在区域激活时更新。</summary>
@@ -196,22 +197,14 @@ public partial class MonsterController : CharacterBody2D
             SetState(MonsterState.Patrolling);
     }
 
-    /// <summary>
-    /// 通知怪物玩家正在切换楼层或进入房间。
-    /// 屏幕外立即脱战；仍在屏幕内则等待可配置时长，再发出追入信号。
-    /// </summary>
-    public void NotifyAreaTransition(bool monsterVisibleOnScreen)
+    /// <summary>取消已过期的追击路径；玩家折返时继续在当前区域追击。</summary>
+    internal void CancelPortalPursuit(string playerAreaId)
     {
-        if (!monsterVisibleOnScreen)
-        {
-            Disengage();
-            return;
-        }
+        if (!IsPursuitPortalTransitionPending || _transitionDestinationAreaId == playerAreaId) return;
 
-        if (State != MonsterState.Chasing || Target == null) return;
-        _transitionRemaining = Mathf.Max(0, TransitionFollowDelay);
-        SetState(_transitionRemaining <= 0 ? MonsterState.Chasing : MonsterState.TransitionWaiting);
-        if (_transitionRemaining <= 0) EmitSignal(SignalName.TransitionFollowRequested);
+        ClearPortalTransition();
+        if (CurrentAreaId == playerAreaId) SetState(MonsterState.Chasing);
+        else Disengage();
     }
 
     /// <summary>
@@ -238,15 +231,28 @@ public partial class MonsterController : CharacterBody2D
         Velocity = Vector2.Zero;
         if (!string.IsNullOrWhiteSpace(_transitionDestinationAreaId))
             CurrentAreaId = _transitionDestinationAreaId;
-        _transitionDestinationAreaId = "";
         bool resumePatrol = _transitionResumePatrol;
         bool keepPatrolTarget = _transitionKeepPatrolTarget;
+        ClearPortalTransition();
+        // 进门后按新的区域与索敌范围重新确认仇恨。三档锁定沿用追击中的脱战规则。
+        if (!resumePatrol)
+        {
+            if (Target != null && (IsForceLocked ? !ShouldDisengageFromTarget(Target) : CanDetectTarget(Target)))
+                SetState(MonsterState.Chasing);
+            else
+                Disengage();
+        }
+        else if (keepPatrolTarget) SetState(MonsterState.Patrolling);
+        else ResumePatrolFromNearestMarker();
+        EmitSignal(SignalName.TransitionFollowRequested);
+    }
+
+    private void ClearPortalTransition()
+    {
+        _transitionDestinationAreaId = "";
+        _transitionRemaining = 0;
         _transitionResumePatrol = false;
         _transitionKeepPatrolTarget = false;
-        if (resumePatrol && keepPatrolTarget) SetState(MonsterState.Patrolling);
-        else if (resumePatrol) ResumePatrolFromNearestMarker();
-        else SetState(MonsterState.Chasing);
-        EmitSignal(SignalName.TransitionFollowRequested);
     }
 
     /// <summary>显式指定目标，供 WorldController 或怪物管理器在场景集成时注入。</summary>
@@ -267,6 +273,7 @@ public partial class MonsterController : CharacterBody2D
     /// <summary>立即清除锁定并回到巡逻；区域外停用时不销毁怪物实例。</summary>
     public void Disengage()
     {
+        ClearPortalTransition();
         IsForceLocked = false;
         Velocity = Vector2.Zero;
         ResumePatrolFromNearestMarker();

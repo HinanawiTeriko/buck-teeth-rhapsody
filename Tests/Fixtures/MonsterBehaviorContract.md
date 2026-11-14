@@ -1,9 +1,11 @@
 # 怪物行为契约
 
-这个夹具只通过公开的 `WorldController`、`MonsterController` 和区域入口验证行为：
+运行 `godot-mono --headless --path . res://Tests/Fixtures/MonsterBehaviorContractTest.tscn` 验证以下行为。
 
-- 转场期间 `SceneTree.Paused` 为 true。
-- 怪物完成楼梯转移后才更新 `CurrentAreaId`。
-- 怪物从目标传送门中心进入，并保持 `Chasing`。
+- 玩家转场时暂停场景树。切区前取消会恢复暂停状态并保留原追击。
+- 怪物走到源楼梯后才切换区域，并从目标入口中心继续追击。
+- 玩家在怪物抵达前折返时，怪物原地恢复追击，旧路径不会再次触发。玩家继续通过第二道门时，第一段追击路径也会撤销。
+- 玩家从远处调用世界服务切区时，怪物不会被送进未使用的源门。
+- 跨层巡逻途中玩家进入房间，怪物仍经楼梯前往自己的巡逻点。
 
-当前基线中的 `PortalEntryOffset` 会让最后一项失败；这是用户要求“任何传送门正中心进入”后应由怪物路径代理修复的回归基线。
+`MonsterFloor2RoomTrace.tscn` 另外验证玩家静止在入口时的追击、二楼到 201 的完整路径，以及入室后的索敌范围和脱战退回走廊。

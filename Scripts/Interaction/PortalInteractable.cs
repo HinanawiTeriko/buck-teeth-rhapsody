@@ -57,5 +57,5 @@ public partial class PortalInteractable : InteractableBase
 
     /// <summary>由世界服务统一处理过场、碰撞、玩家位置、镜头和输入归还。</summary>
     protected override Task<bool> PerformInteractionAsync(InteractionContext context, CancellationToken cancellationToken) =>
-        context.World.TravelAsync(TargetAreaId, TargetSpawnId, cancellationToken);
+        context.Game.World.TravelThroughPortalAsync(this, cancellationToken);
 }
