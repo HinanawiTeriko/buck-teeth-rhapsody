@@ -208,8 +208,11 @@ public partial class WorldController : Node2D, IWorldService
         if (!string.IsNullOrWhiteSpace(marker.AreaId)) return marker.AreaId.Trim();
         for (Node? parent = marker.GetParent(); parent != null; parent = parent.GetParent())
             if (parent is WorldAreaBase authoredArea) return authoredArea.AreaId;
-        return _areas.Values.Where(area => area.WorldBounds.HasPoint(marker.GlobalPosition))
-            .OrderBy(area => area.Width).Select(area => area.AreaId).FirstOrDefault() ?? "";
+        // 房间布局与走廊在世界坐标中重叠。全局标记只按位置推断楼层走廊；
+        // 室内标记通过父区域或显式 AreaId 指定，避免靠近房门就误走入房间。
+        CorridorArea? corridor = _areas.Values.OfType<CorridorArea>()
+            .FirstOrDefault(area => area.WorldBounds.HasPoint(marker.GlobalPosition));
+        return corridor?.AreaId ?? "";
     }
 
     private bool TryGetPortalStep(string startAreaId, string goalAreaId,

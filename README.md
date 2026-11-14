@@ -62,7 +62,7 @@ game.VisibilityMask.SetMaskProfile("max");
 
 玩家过门或上下楼时，只有同区、画面内且正在追击玩家的怪物才会沿玩家刚使用的入口跟随。玩家淡入淡出期间冻结怪物，过场结束后怪物才走向源入口，等待 `TransitionFollowDelay`，再从目标入口中心进入并按索敌范围重新确认仇恨。玩家提前折返时，怪物留在同区继续追击。三档技能的强制锁定仍是独立的瞬移效果。
 
-当前主场景已经放入一个可直接观察的示例怪物：`World/Monsters/MainMonster`。示例巡逻标记位于 `World/Monsters/PatrolMarkers/Marker01`、`Marker02`、`Marker03`，路线值都是 `corridor_1_demo`。要增加标记，在 `PatrolMarkers` 下实例化 `Scenes/World/MonsterPatrolMarker.tscn`，设置相同的 `RouteId` 和唯一 `Order`，然后拖动节点位置即可；要做另一条路线，使用新的 `RouteId`，并把对应怪物的 `PatrolRouteId` 改成同一个值。
+当前主场景已经放入一个可直接观察的示例怪物：`World/Monsters/MainMonster`。示例巡逻标记位于 `World/Monsters/PatrolMarkers/Marker01`、`Marker02`、`Marker03`，路线值都是 `corridor_1_demo`。要增加标记，在 `PatrolMarkers` 下实例化 `Scenes/World/MonsterPatrolMarker.tscn`，设置相同的 `RouteId` 和唯一 `Order`，然后拖动节点位置。全局标记按坐标匹配所在楼层的走廊；室内标记放在对应房间节点下，或填写该房间的 `AreaId`。要做另一条路线，使用新的 `RouteId`，并把对应怪物的 `PatrolRouteId` 改成同一个值。
 
 对话和怪物的单场景测试入口是 `Tests/MonsterDialogueTest.tscn`：
 

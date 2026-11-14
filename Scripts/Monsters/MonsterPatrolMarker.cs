@@ -11,9 +11,9 @@ public partial class MonsterPatrolMarker : Marker2D
 {
     public const string GroupName = "monster_patrol_marker";
 
-    /// <summary>空值表示所有路线；填写后只有相同 PatrolRouteId 的怪物会使用该标记。</summary>
+    /// <summary>填写后供相同 PatrolRouteId 的怪物使用；未指定路线的怪物可使用所有已启用标记。</summary>
     [Export] public string RouteId { get; set; } = "";
-    /// <summary>可选区域归属；为空时由 WorldController 根据父级或世界坐标推断。</summary>
+    /// <summary>可选区域归属；为空时使用父区域，全局标记按世界坐标匹配楼层走廊。</summary>
     [Export] public string AreaId { get; set; } = "";
     /// <summary>有序巡逻模式使用的序号；相同序号按场景树顺序稳定排序。</summary>
     [Export] public int Order { get; set; }

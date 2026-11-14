@@ -27,6 +27,7 @@ public partial class MonsterBehaviorContractTest : Node
             CorridorArea corridor1 = (CorridorArea)game.World.Areas["corridor_1"];
             PortalInteractable stairs = corridor1.GetNode<PortalInteractable>("Exits/StairsLeft");
 
+            await CheckStartupPursuitAsync(game, monster);
             player.WarpTo(stairs.GlobalPosition);
             monster.SetAreaContext("corridor_1");
             monster.SetTarget(player);
@@ -61,6 +62,25 @@ public partial class MonsterBehaviorContractTest : Node
             GD.PushError($"MONSTER BEHAVIOR CONTRACT FAILED after {_assertions} assertions: {exception}");
             GetTree().Quit(1);
         }
+    }
+
+    private async Task CheckStartupPursuitAsync(GameRoot game, MonsterController monster)
+    {
+        WorldAreaBase corridor = game.World.CurrentArea;
+        PortalInteractable door = corridor.GetNode<PortalInteractable>("Doors/Door01");
+        MonsterPatrolMarker firstMarker = game.GetNode<MonsterPatrolMarker>("World/Monsters/PatrolMarkers/Marker01");
+        Vector2 playerStart = game.World.Player.GlobalPosition;
+        Assert(game.World.Areas["room_WC1"].WorldBounds.HasPoint(firstMarker.GlobalPosition)
+            && corridor.WorldBounds.HasPoint(firstMarker.GlobalPosition),
+            "The first authored patrol marker overlaps the corridor and WC1 bounds.");
+
+        await WaitUntil(() => monster.IsPortalTransitionPending || monster.GlobalPosition.X < door.InteractionPosition.X - 40, 240);
+        Assert(!monster.IsPortalTransitionPending && monster.CurrentAreaId == corridor.AreaId,
+            "The first corridor marker cannot route the monster through the WC1 portal.");
+        Assert(monster.GlobalPosition.X < door.InteractionPosition.X - 40 && monster.State == MonsterState.Chasing,
+            "The monster walks past the WC1 door while chasing the stationary player.");
+        Assert(game.World.CurrentArea == corridor && game.World.Player.GlobalPosition.IsEqualApprox(playerStart),
+            "The player stays at the original spawn without using a portal.");
     }
 
     private async Task CheckRapidReturnAsync(GameRoot game, MonsterController monster, PortalInteractable stairs)
@@ -143,7 +163,7 @@ public partial class MonsterBehaviorContractTest : Node
         PortalInteractable upstairs = game.World.CurrentArea.GetNode<PortalInteractable>("Exits/StairsLeft");
         foreach (MonsterPatrolMarker other in marker.GetParent().GetChildren().OfType<MonsterPatrolMarker>())
             other.Enabled = other == marker;
-        marker.AreaId = "corridor_2";
+        marker.AreaId = "";
         marker.GlobalPosition = upstairs.InteractionPosition + new Vector2(150, 0);
         monster.RefreshPatrolMarkers();
         monster.GlobalPosition = stairs.InteractionPosition - new Vector2(200, 0);
