@@ -51,6 +51,14 @@ public partial class MonsterFloor2RoomTrace : Node
             && monster.GlobalPosition.DistanceTo(player.GlobalPosition) < 900,
             "Monster continues chasing after entering the room from the inside of the doorway.");
         Assert(monster.Sprite.Visible, "Monster sprite remains visible after centered door entry.");
+
+        RoomArea room201 = (RoomArea)game.World.Areas["room_201"];
+        player.WarpTo(room201.GlobalPosition + new Vector2(3200, room201.WalkY));
+        await Frames(120);
+        await WaitForAreaAsync(monster, "corridor_2", 360);
+        Assert(monster.CurrentAreaId == "corridor_2", "A monster that loses aggro in a room returns through its room door.");
+        Assert(monster.State == MonsterState.Patrolling || monster.State == MonsterState.TransitionToPortal,
+            "The returning monster resumes patrol logic instead of reacquiring the player.");
         GD.Print("MONSTER FLOOR AND ROOM TRANSITIONS PASSED");
         GetTree().Quit();
     }

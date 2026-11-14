@@ -26,6 +26,7 @@ public partial class WorldController : Node2D, IWorldService
     private TransitionOverlay _transition = null!;
     private InteractionController _interactions = null!;
     private readonly List<MonsterController> _transitionMonsters = [];
+    private readonly Dictionary<MonsterController, MonsterController.DisengagedEventHandler> _monsterDisengageHandlers = [];
     /// <summary>按唯一 AreaId 索引的区域，只读暴露给内容查询与验证工具。</summary>
     public IReadOnlyDictionary<string, WorldAreaBase> Areas => _areas;
     /// <summary>世界场景中预置的玩家，跨区域重复使用。</summary>
@@ -51,6 +52,7 @@ public partial class WorldController : Node2D, IWorldService
                 }
         // 所有区域都已登记，再根据房间前门的 TargetAreaId / TargetSpawnId 找到实际走廊门。
         foreach (RoomArea room in _areas.Values.OfType<RoomArea>()) ConfigureRoomForeground(room);
+        BindMonsterSignals();
     }
 
     /// <summary>由 GameRoot 注入公共状态、切换遮罩及交互控制器。</summary>
@@ -138,9 +140,7 @@ public partial class WorldController : Node2D, IWorldService
                 continue;
             }
 
-            Vector2 monsterArrival = GetMonsterArrivalPosition(destinationAreaId, destinationSpawnId, destinationSpawn,
-                monster.PortalEntryOffset);
-            if (monster.BeginPortalTransition(sourcePortal.InteractionPosition, monsterArrival, destinationAreaId))
+            if (monster.BeginPortalTransition(sourcePortal.InteractionPosition, destinationSpawn, destinationAreaId))
                 _transitionMonsters.Add(monster);
             else
                 monster.NotifyAreaTransition(false);
@@ -169,22 +169,83 @@ public partial class WorldController : Node2D, IWorldService
         return monster.GlobalPosition.DistanceTo(Player.GlobalPosition) <= worldRadius;
     }
 
-    private Vector2 GetMonsterArrivalPosition(string destinationAreaId, string destinationSpawnId,
-        Vector2 playerSpawn, float requestedOffset)
+    private void BindMonsterSignals()
     {
-        if (!_areas.TryGetValue(destinationAreaId, out WorldAreaBase? destination)) return playerSpawn;
-        PortalInteractable? arrivalPortal = destination.GetInteractables().OfType<PortalInteractable>()
-            .FirstOrDefault(portal => portal.ArrivalId == destinationSpawnId);
-        if (arrivalPortal == null || requestedOffset <= 0) return playerSpawn;
+        foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
+        {
+            if (node is not MonsterController monster || _monsterDisengageHandlers.ContainsKey(monster)) continue;
+            MonsterController.DisengagedEventHandler handler = () => OnMonsterDisengaged(monster);
+            _monsterDisengageHandlers[monster] = handler;
+            monster.Disengaged += handler;
+        }
+    }
 
-        // 房间门、走廊门和楼梯都从传送中心向一侧错开，避免怪物与玩家重叠在入口遮挡层中。
-        float localX = destination.ToLocal(arrivalPortal.GlobalPosition).X;
-        float direction = localX <= destination.Width * 0.5f ? 1f : -1f;
-        Vector2 candidate = playerSpawn + new Vector2(direction * requestedOffset, 0);
-        Rect2 bounds = destination.WorldBounds;
-        float margin = Mathf.Max(1, requestedOffset * 0.25f);
-        candidate.X = Mathf.Clamp(candidate.X, bounds.Position.X + margin, bounds.End.X - margin);
-        return destination.ProjectToGround(candidate);
+    /// <summary>房间内丢失仇恨后停顿一秒，经有效出口回到走廊并恢复巡逻。</summary>
+    private void OnMonsterDisengaged(MonsterController monster)
+    {
+        if (monster.IsPortalTransitionPending) return;
+        if (!_areas.TryGetValue(monster.CurrentAreaId, out WorldAreaBase? current) || current is not RoomArea room) return;
+        PortalInteractable? exit = room.GetInteractables().OfType<PortalInteractable>()
+            .FirstOrDefault(portal => portal.InteractionEnabled
+                && _areas.TryGetValue(portal.TargetAreaId, out WorldAreaBase? target)
+                && target is CorridorArea);
+        if (exit == null || !_areas.TryGetValue(exit.TargetAreaId, out WorldAreaBase? corridor)
+            || !corridor.TryGetSpawn(exit.TargetSpawnId, out Vector2 arrival)) return;
+        monster.BeginPortalTransition(exit.InteractionPosition, arrival, corridor.AreaId,
+            resumePatrol: true, delayOverride: 1f);
+    }
+
+    /// <summary>将跨区域巡逻标记接入区域图，逐段走门/楼梯，不允许世界直线跨楼层。</summary>
+    public bool TryBeginMonsterPatrolTransition(MonsterController monster, MonsterPatrolMarker marker)
+    {
+        string markerAreaId = ResolveMarkerAreaId(marker);
+        if (string.IsNullOrWhiteSpace(markerAreaId) || markerAreaId == monster.CurrentAreaId) return false;
+        if (!TryGetPortalStep(monster.CurrentAreaId, markerAreaId, out PortalInteractable? source,
+                out WorldAreaBase? nextArea) || source == null || nextArea == null) return false;
+        if (!nextArea.TryGetSpawn(source.TargetSpawnId, out Vector2 arrival)) return false;
+        return monster.BeginPortalTransition(source.InteractionPosition, arrival, nextArea.AreaId,
+            resumePatrol: true, keepPatrolTarget: true);
+    }
+
+    private string ResolveMarkerAreaId(MonsterPatrolMarker marker)
+    {
+        if (!string.IsNullOrWhiteSpace(marker.AreaId)) return marker.AreaId.Trim();
+        for (Node? parent = marker.GetParent(); parent != null; parent = parent.GetParent())
+            if (parent is WorldAreaBase authoredArea) return authoredArea.AreaId;
+        return _areas.Values.Where(area => area.WorldBounds.HasPoint(marker.GlobalPosition))
+            .OrderBy(area => area.Width).Select(area => area.AreaId).FirstOrDefault() ?? "";
+    }
+
+    private bool TryGetPortalStep(string startAreaId, string goalAreaId,
+        out PortalInteractable? sourcePortal, out WorldAreaBase? nextArea)
+    {
+        sourcePortal = null;
+        nextArea = null;
+        if (string.IsNullOrWhiteSpace(startAreaId) || !_areas.ContainsKey(startAreaId) || startAreaId == goalAreaId) return false;
+        var previous = new Dictionary<string, (string AreaId, PortalInteractable Portal)> { [startAreaId] = ("", null!) };
+        var pending = new Queue<string>();
+        pending.Enqueue(startAreaId);
+        while (pending.Count > 0)
+        {
+            string areaId = pending.Dequeue();
+            foreach (PortalInteractable portal in _areas[areaId].GetInteractables().OfType<PortalInteractable>())
+            {
+                if (!portal.InteractionEnabled || !_areas.ContainsKey(portal.TargetAreaId)
+                    || !_areas[portal.TargetAreaId].TryGetSpawn(portal.TargetSpawnId, out _)
+                    || previous.ContainsKey(portal.TargetAreaId)) continue;
+                previous[portal.TargetAreaId] = (areaId, portal);
+                if (portal.TargetAreaId == goalAreaId)
+                {
+                    string cursor = goalAreaId;
+                    while (previous[cursor].AreaId != startAreaId) cursor = previous[cursor].AreaId;
+                    sourcePortal = previous[cursor].Portal;
+                    nextArea = _areas[cursor];
+                    return true;
+                }
+                pending.Enqueue(portal.TargetAreaId);
+            }
+        }
+        return false;
     }
 
     /// <summary>按固定顺序激活目标；保持区域对象与其道具、剧情交互状态不变。</summary>
