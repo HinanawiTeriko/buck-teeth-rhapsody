@@ -1,0 +1,28 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillHud.cs" id="1_hud"]
+
+[node name="SkillHud" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 32.0
+offset_top = 32.0
+offset_right = 360.0
+offset_bottom = 112.0
+mouse_filter = 2
+script = ExtResource("1_hud")
+
+[node name="EnergyBar" type="ProgressBar" parent="."]
+layout_mode = 0
+offset_right = 328.0
+offset_bottom = 28.0
+mouse_filter = 2
+show_percentage = true
+
+[node name="TierLabel" type="Label" parent="."]
+layout_mode = 0
+offset_top = 36.0
+offset_right = 328.0
+offset_bottom = 64.0
+mouse_filter = 2
+text = ""

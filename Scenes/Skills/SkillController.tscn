@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/SkillController.cs" id="1_controller"]
+[ext_resource type="Resource" path="res://Resources/Skills/DefaultSkillProfile.tres" id="2_profile"]
+
+[node name="SkillController" type="Node"]
+script = ExtResource("1_controller")
+Profile = ExtResource("2_profile")
