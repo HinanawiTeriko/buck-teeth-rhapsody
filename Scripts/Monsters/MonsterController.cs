@@ -1,5 +1,6 @@
 using Godot;
 using Nago.Actors;
+using Nago.World;
 
 namespace Nago.Monsters;
 
@@ -16,6 +17,7 @@ public partial class MonsterController : CharacterBody2D
     [Signal] public delegate void StateChangedEventHandler(int state);
     /// <summary>区域切换后怪物可见且等待结束时发出；监听者负责把怪物带入目标区域。</summary>
     [Signal] public delegate void TransitionFollowRequestedEventHandler();
+    [Signal] public delegate void DisengagedEventHandler();
 
     /// <summary>巡逻速度；默认低于玩家的 420 像素／秒。</summary>
     [Export] public float PatrolSpeed { get; set; } = 160f;
@@ -29,8 +31,6 @@ public partial class MonsterController : CharacterBody2D
     [Export] public float MarkerArrivalDistance { get; set; } = 14f;
     /// <summary>区域切换时怪物仍在屏幕内，追上/进入前的等待时间。</summary>
     [Export] public float TransitionFollowDelay { get; set; } = 2f;
-    /// <summary>怪物从目标门进入区域后的内侧偏移，避免与玩家重叠在门中心或被前景遮挡。</summary>
-    [Export] public float PortalEntryOffset { get; set; } = 600f;
     /// <summary>技能或难度系统使用的索敌倍率；1 表示使用基础仇恨距离。</summary>
     [Export(PropertyHint.Range, "0.1,10,0.05")] public float DetectionDistanceMultiplier { get; set; } = 1f;
     /// <summary>可选的目标节点路径；为空时尝试按 player 组或 Player 节点自动发现。</summary>
@@ -68,7 +68,10 @@ public partial class MonsterController : CharacterBody2D
     private Vector2 _transitionPortalPosition;
     private Vector2 _transitionArrivalPosition;
     private string _transitionDestinationAreaId = "";
+    private bool _transitionResumePatrol;
+    private bool _transitionKeepPatrolTarget;
     private CollisionShape2D? _collision;
+    private WorldController? _world;
 
     public override void _Ready()
     {
@@ -76,6 +79,7 @@ public partial class MonsterController : CharacterBody2D
         _collision = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
         _random.Randomize();
         Target = ResolveTarget();
+        _world = GetTree().Root.FindChild("World", true, false) as WorldController;
         CallDeferred(MethodName.RefreshPatrolMarkers);
         SetState(StartPatrolling ? MonsterState.Patrolling : MonsterState.Idle);
         PlayIdleAnimation();
@@ -211,13 +215,16 @@ public partial class MonsterController : CharacterBody2D
     /// 让仍在追击的怪物沿当前区域走到本次使用的门或楼梯，再从目标入口进入。
     /// 房间门、楼梯和跨楼层入口共用这条流程；不会把怪物直接放到玩家附近。
     /// </summary>
-    public bool BeginPortalTransition(Vector2 portalPosition, Vector2 arrivalPosition, string destinationAreaId)
+    public bool BeginPortalTransition(Vector2 portalPosition, Vector2 arrivalPosition, string destinationAreaId,
+        bool resumePatrol = false, bool keepPatrolTarget = false, float? delayOverride = null)
     {
-        if (State != MonsterState.Chasing || Target == null) return false;
+        if ((!resumePatrol && State != MonsterState.Chasing) || (!resumePatrol && Target == null)) return false;
         _transitionPortalPosition = portalPosition;
         _transitionArrivalPosition = arrivalPosition;
         _transitionDestinationAreaId = destinationAreaId ?? "";
-        _transitionRemaining = Mathf.Max(0, TransitionFollowDelay);
+        _transitionResumePatrol = resumePatrol;
+        _transitionKeepPatrolTarget = keepPatrolTarget;
+        _transitionRemaining = Mathf.Max(0, delayOverride ?? TransitionFollowDelay);
         SetState(MonsterState.TransitionToPortal);
         return true;
     }
@@ -229,7 +236,13 @@ public partial class MonsterController : CharacterBody2D
         if (!string.IsNullOrWhiteSpace(_transitionDestinationAreaId))
             CurrentAreaId = _transitionDestinationAreaId;
         _transitionDestinationAreaId = "";
-        SetState(MonsterState.Chasing);
+        bool resumePatrol = _transitionResumePatrol;
+        bool keepPatrolTarget = _transitionKeepPatrolTarget;
+        _transitionResumePatrol = false;
+        _transitionKeepPatrolTarget = false;
+        if (resumePatrol && keepPatrolTarget) SetState(MonsterState.Patrolling);
+        else if (resumePatrol) ResumePatrolFromNearestMarker();
+        else SetState(MonsterState.Chasing);
         EmitSignal(SignalName.TransitionFollowRequested);
     }
 
@@ -252,7 +265,33 @@ public partial class MonsterController : CharacterBody2D
     public void Disengage()
     {
         Velocity = Vector2.Zero;
-        SetState(_markers.Count > 0 && StartPatrolling ? MonsterState.Patrolling : MonsterState.Idle);
+        ResumePatrolFromNearestMarker();
+        EmitSignal(SignalName.Disengaged);
+    }
+
+    /// <summary>选择离当前位置最近的巡逻点，沿当前方向继续巡逻，允许跳过已经错过的点。</summary>
+    public void ResumePatrolFromNearestMarker()
+    {
+        if (_markers.Count == 0 || !StartPatrolling)
+        {
+            SetState(MonsterState.Idle);
+            return;
+        }
+
+        int nearest = 0;
+        float distance = float.PositiveInfinity;
+        for (int i = 0; i < _markers.Count; i++)
+        {
+            if (!GodotObject.IsInstanceValid(_markers[i]) || !_markers[i].Enabled) continue;
+            float candidate = GlobalPosition.DistanceSquaredTo(_markers[i].GlobalPosition);
+            if (candidate < distance)
+            {
+                nearest = i;
+                distance = candidate;
+            }
+        }
+        _markerIndex = nearest;
+        SetState(MonsterState.Patrolling);
     }
 
     /// <summary>保留给不同怪物或技能覆盖的发现规则；基础实现只检查目标、躲藏和距离。</summary>
@@ -303,6 +342,8 @@ public partial class MonsterController : CharacterBody2D
 
         if (_markerIndex < 0 || _markerIndex >= _markers.Count) _markerIndex = 0;
         MonsterPatrolMarker marker = _markers[_markerIndex];
+        _world ??= GetTree().Root.FindChild("World", true, false) as WorldController;
+        if (_world != null && _world.TryBeginMonsterPatrolTransition(this, marker)) return;
         if (GlobalPosition.DistanceTo(marker.GlobalPosition) <= Mathf.Max(0, MarkerArrivalDistance))
         {
             AdvanceMarker();
