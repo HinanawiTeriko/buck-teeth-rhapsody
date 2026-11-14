@@ -37,6 +37,8 @@ public partial class GameRoot : Node
     public PuzzleHost Puzzles { get; private set; } = null!;
     /// <summary>切换区域时覆盖画面的淡入淡出层。</summary>
     public TransitionOverlay Transition { get; private set; } = null!;
+    /// <summary>玩家死亡后的独占过场与视频入口。</summary>
+    public DeathSequence Death { get; private set; } = null!;
     /// <summary>始终跟随同一个玩家实例的视野蒙版。</summary>
     public VisibilityMask VisibilityMask { get; private set; } = null!;
     /// <summary>固定在主场景中的技能控制器，负责能量、档位和外部效果请求。</summary>
@@ -57,6 +59,7 @@ public partial class GameRoot : Node
         Dialogue = Hud.GetNode<DialoguePanel>("Dialogue");
         Puzzles = Hud.GetNode<PuzzleHost>("Puzzles");
         Transition = GetNode<TransitionOverlay>("Transition");
+        Death = GetNode<DeathSequence>("Death");
         VisibilityMask = GetNode<VisibilityMask>("VisibilityMask");
         Skills = GetNode<SkillController>("Skills");
         Context = new InteractionContext(this);
@@ -70,6 +73,7 @@ public partial class GameRoot : Node
         World.Bind(State, Transition, Interactions);
         World.Player.Bind(State);
         World.EnterInitialArea();
+        Death.Bind(this);
         // 初次传送与镜头边界已就绪，蒙版从正确的玩家画布位置开始显示。
         VisibilityMask.Bind(World.Player);
         Skills.MaskProfileRequested += OnSkillMaskProfileRequested;

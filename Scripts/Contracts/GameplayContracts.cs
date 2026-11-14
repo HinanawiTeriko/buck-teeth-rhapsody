@@ -11,7 +11,7 @@ using Nago.World;
 namespace Nago.Contracts;
 
 /// <summary>当前接收玩家操作的流程；只有 Exploration 允许自由移动和寻找交互目标。</summary>
-public enum GameplayMode { Exploration, Dialogue, Puzzle, Cutscene, Transition }
+public enum GameplayMode { Exploration, Dialogue, Puzzle, Cutscene, Transition, Death }
 /// <summary>谜题会话的正常结束方式；外部取消令牌触发的中断通过任务取消另行传播。</summary>
 public enum PuzzleOutcome { Solved, Cancelled }
 /// <summary>谜题标识与本次结果；调用方据此决定是否设置解谜完成标记。</summary>
