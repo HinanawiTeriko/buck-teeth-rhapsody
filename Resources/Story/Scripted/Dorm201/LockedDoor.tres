@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="Dialog_dorm_a_05"]
+script = ExtResource("line")
+LineId = "Dialog_dorm_a_05"
+Speaker = "吴明视"
+Emotion = "平和"
+Text = "……"
+
+[sub_resource type="Resource" id="Dialog_dorm_a_06"]
+script = ExtResource("line")
+LineId = "Dialog_dorm_a_06"
+Speaker = "吴明视"
+Emotion = "平和"
+Text = "肯定是他们又把我锁起来了。"
+
+[sub_resource type="Resource" id="Dialog_dorm_a_07"]
+script = ExtResource("line")
+LineId = "Dialog_dorm_a_07"
+Speaker = "吴明视"
+Emotion = "苦笑"
+Text = "算了，我记得钥匙在……"
+
+[sub_resource type="Resource" id="Dialog_dorm_a_08"]
+script = ExtResource("line")
+LineId = "Dialog_dorm_a_08"
+Speaker = "吴明视"
+Emotion = "平和"
+Text = "……应该在书桌的抽屉里。"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("Dialog_dorm_a_05"), SubResource("Dialog_dorm_a_06"), SubResource("Dialog_dorm_a_07"), SubResource("Dialog_dorm_a_08")])

@@ -35,6 +35,9 @@ public partial class PlayerController : CharacterBody2D
     /// <summary>镜头避裁切计算所用的站立高度包络；不用于修改精灵或碰撞尺寸。</summary>
     [Export] public float StandingHeight { get; set; } = 600;
 
+    /// <summary>调试时免疫怪物索敌、强制锁定和接触死亡。</summary>
+    [Export] public bool DebugInvincible { get; set; }
+
     private GameState? _state;
     private CollisionShape2D _collision = null!;
     private double _idleElapsed;
@@ -101,12 +104,8 @@ public partial class PlayerController : CharacterBody2D
         // 消除物理安全间距引起的竖向恢复偏移；站立高度始终由地板上边缘给出。
         AlignWithGround();
         IsMoving = Mathf.Abs(GlobalPosition.X - previous.X) > 0.01f;
-        if (!Mathf.IsZeroApprox(direction))
-        {
-            FacingRight = direction > 0;
-            // 只翻转贴图，不反转节点缩放；精灵位置、角色碰撞、镜头和蒙版锚点均保持不变。
-            Sprite.FlipH = FacingRight;
-        }
+        UpdateFacing(direction);
+
         if (IsMoving)
         {
             _idleElapsed = 0;
@@ -117,6 +116,47 @@ public partial class PlayerController : CharacterBody2D
         else
         {
             UpdateIdleAnimation(delta);
+        }
+    }
+
+    private void UpdateFacing(float horizontalDirection)
+    {
+        if (Mathf.IsZeroApprox(horizontalDirection)) return;
+        FacingRight = horizontalDirection > 0;
+        Sprite.FlipH = FacingRight;
+    }
+
+    /// <summary>演出开始时停在原地，从普通待机切入演出。</summary>
+    internal void HoldIdleForCutscene()
+    {
+        Velocity = Vector2.Zero;
+        IsMoving = false;
+        _idleElapsed = 0;
+        PlayIdleAnimation();
+    }
+
+    internal async Task WalkToForCutsceneAsync(Vector2 destination, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        float distance = GlobalPosition.DistanceTo(destination);
+        if (distance < 0.01f) return;
+
+        UpdateFacing(destination.X - GlobalPosition.X);
+        PlayAnimation(WalkAnimation);
+        Tween movement = CreateTween();
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        movement.Finished += OnFinished;
+        void OnFinished() => finished.TrySetResult();
+
+        try
+        {
+            movement.TweenProperty(this, "global_position", destination, distance / Mathf.Max(1f, MoveSpeed));
+            await finished.Task.WaitAsync(cancellationToken);
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(movement)) movement.Kill();
+            if (IsInsideTree()) HoldIdleForCutscene();
         }
     }
 

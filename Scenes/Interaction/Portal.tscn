@@ -1,8 +1,17 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="PackedScene" path="res://Scenes/Interaction/Interactable.tscn" id="base"]
 
 [ext_resource type="Script" path="res://Scripts/Interaction/PortalInteractable.cs" id="script"]
 
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
+
 [node name="Portal" instance=ExtResource("base")]
 script = ExtResource("script")
+
+[node name="InteractionPrompt" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -145)
+scale = Vector2(0.034, 0.034)
+z_index = 21
+texture = ExtResource("prompt")

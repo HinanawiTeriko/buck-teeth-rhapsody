@@ -15,4 +15,10 @@ public partial class ItemDefinition : Resource
     [Export(PropertyHint.MultilineText)] public string Description { get; set; } = "";
     /// <summary>可选图标；缺少资产时允许留空。</summary>
     [Export] public Texture2D? Icon { get; set; }
+    /// <summary>拾取成功时优先展示的道具立绘。</summary>
+    [Export] public Texture2D? CloseUpArtwork { get; set; }
+    /// <summary>拾取后是否立即打开道具特写。</summary>
+    [Export] public bool ShowPickupCloseUp { get; set; } = true;
+    /// <summary>使用道具时恢复的感知力。</summary>
+    [Export(PropertyHint.Range, "0,1000,1,or_greater")] public float PerceptionRestore { get; set; }
 }

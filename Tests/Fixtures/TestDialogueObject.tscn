@@ -9,6 +9,6 @@ DisplayName = "测试对话物体"
 InteractionRadius = 140.0
 Dialogue = ExtResource("2_text")
 
-[node name="Visual" type="Polygon2D" parent="."]
+[node name="DialogueMarker" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(-70, -150, 70, -150, 70, 0, -70, 0)
 color = Color(0.24, 0.62, 0.86, 1)

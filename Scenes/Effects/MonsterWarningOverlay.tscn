@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Effects/MonsterWarningOverlay.cs" id="script"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Masks/mask_listening_danger.png" id="listening"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Masks/mask_danger.png" id="danger"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Masks/mask_danger_nearest.png" id="nearest"]
+
+[node name="MonsterWarningOverlay" type="CanvasLayer"]
+layer = 6
+script = ExtResource("script")
+ListeningDanger = ExtResource("listening")
+Danger = ExtResource("danger")
+DangerNearest = ExtResource("nearest")
+
+[node name="Left" type="TextureRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+flip_h = true
+
+[node name="Right" type="TextureRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="Dialog_hall_2f_run_12"]
+script = ExtResource("line")
+LineId = "Dialog_hall_2f_run_12"
+Speaker = "吴明视"
+Emotion = "平和"
+Text = "也不能一直被困在这啊，门被那东西从外面锁上了。"
+
+[sub_resource type="Resource" id="Dialog_hall_2f_run_13"]
+script = ExtResource("line")
+LineId = "Dialog_hall_2f_run_13"
+Speaker = "吴明视"
+Emotion = "应激"
+Text = "——钥匙在哪呢？"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("Dialog_hall_2f_run_12"), SubResource("Dialog_hall_2f_run_13")])

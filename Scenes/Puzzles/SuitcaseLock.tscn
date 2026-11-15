@@ -1,0 +1,93 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Puzzles/SuitcaseLock.cs" id="lock"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/行李箱特写.png" id="suitcase"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Masks/musk_input_secret.png" id="mask"]
+
+[node name="SuitcaseLock" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("lock")
+PuzzleId = "dorm_201_suitcase"
+Fullscreen = true
+
+[node name="SuitcaseArtwork" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("suitcase")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="InputMask" type="TextureRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("mask")
+expand_mode = 1
+
+[node name="Digits" type="Control" parent="InputMask"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Digit1" type="Label" parent="InputMask/Digits"]
+anchor_left = 0.15
+anchor_top = 0.372
+anchor_right = 0.263
+anchor_bottom = 0.595
+mouse_filter = 2
+theme_override_font_sizes/font_size = 110
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Digit2" type="Label" parent="InputMask/Digits"]
+anchor_left = 0.345
+anchor_top = 0.372
+anchor_right = 0.459
+anchor_bottom = 0.595
+mouse_filter = 2
+theme_override_font_sizes/font_size = 110
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Digit3" type="Label" parent="InputMask/Digits"]
+anchor_left = 0.55
+anchor_top = 0.372
+anchor_right = 0.665
+anchor_bottom = 0.595
+mouse_filter = 2
+theme_override_font_sizes/font_size = 110
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Digit4" type="Label" parent="InputMask/Digits"]
+anchor_left = 0.766
+anchor_top = 0.372
+anchor_right = 0.88
+anchor_bottom = 0.595
+mouse_filter = 2
+theme_override_font_sizes/font_size = 110
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Controls" type="Label" parent="InputMask"]
+visible = false
+anchor_left = 0.18
+anchor_top = 0.67
+anchor_right = 0.82
+anchor_bottom = 0.75
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 32
+text = "← → 选择    ↑ ↓ 调整    F 确认    Esc 退出"
+horizontal_alignment = 1
+vertical_alignment = 1

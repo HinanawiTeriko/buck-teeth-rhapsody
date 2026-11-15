@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Inventory/ItemDefinition.cs" id="item"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/唱片.png" id="art"]
+
+[sub_resource type="AtlasTexture" id="portrait"]
+atlas = ExtResource("art")
+region = Rect2(196, 196, 509, 509)
+filter_clip = true
+
+[resource]
+script = ExtResource("item")
+ItemId = "item.record"
+DisplayName = "唱片"
+CloseUpArtwork = SubResource("portrait")

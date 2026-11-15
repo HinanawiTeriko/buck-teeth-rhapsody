@@ -13,36 +13,21 @@ public partial class MonsterDialogueTestRunner : Node
     [Export] public PackedScene? DialogueFixture { get; set; }
     [Export] public Vector2 DialoguePosition { get; set; } = new(560, 926.4108f);
 
-    private Node? _fixture;
-
     public override void _Ready() => CallDeferred(MethodName.InstallFixture);
 
-    private async void InstallFixture()
+    private void InstallFixture()
     {
         if (DialogueFixture == null) return;
         GameRoot game = GetNode<GameRoot>("Game");
-        try
-        {
-            if (!await game.World.TravelAsync("corridor_1", "Initial", game.State.Lifetime)) return;
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        WorldAreaBase area = game.World.CurrentArea;
-        _fixture = DialogueFixture.Instantiate();
-        area.AddChild(_fixture);
-        if (_fixture is Node2D node)
+        WorldAreaBase area = game.World.Areas["corridor_1"];
+        Node fixture = DialogueFixture.Instantiate();
+        area.AddChild(fixture);
+        if (fixture is Node2D node)
         {
             node.GlobalPosition = DialoguePosition;
             node.ZIndex = 11;
         }
-        // WorldController 在启动时已经登记过固定交互；临时测试对象加入后重新登记当前区域。
-        game.Interactions.SetArea(area);
-    }
-
-    public override void _ExitTree()
-    {
-        if (GodotObject.IsInstanceValid(_fixture)) _fixture!.QueueFree();
+        // 进入走廊时会自动登记该测试物体；若本局就从走廊开场则立即刷新。
+        if (game.World.CurrentArea == area) game.Interactions.SetArea(area);
     }
 }

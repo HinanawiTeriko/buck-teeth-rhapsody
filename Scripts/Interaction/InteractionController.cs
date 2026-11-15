@@ -18,12 +18,34 @@ public partial class InteractionController : Node
     public bool IsExecuting { get; private set; }
 
     /// <summary>由 GameRoot 注入访问玩家和各服务所需的上下文。</summary>
-    public void Bind(InteractionContext context) => _context = context;
+    public void Bind(InteractionContext context)
+    {
+        _context = context;
+        context.State.ModeChanged += OnModeChanged;
+    }
+
+    public override void _ExitTree()
+    {
+        if (_context != null && GodotObject.IsInstanceValid(_context.State))
+            _context.State.ModeChanged -= OnModeChanged;
+    }
+
+    private void OnModeChanged(int mode)
+    {
+        if ((GameplayMode)mode != GameplayMode.Exploration) HidePrompts();
+    }
+
+    private void HidePrompts()
+    {
+        foreach (InteractableBase item in _interactables)
+            if (GodotObject.IsInstanceValid(item)) item.SetPromptVisible(false);
+    }
 
     /// <summary>切换区域时替换候选列表；固定交互节点从已编辑的区域树中收集。</summary>
     public void SetArea(WorldAreaBase area)
     {
         ClearFocus();
+        HidePrompts();
         _interactables.Clear();
         _interactables.AddRange(area.GetInteractables());
     }
@@ -38,8 +60,11 @@ public partial class InteractionController : Node
     /// <summary>物理帧中使用最新重叠信息，选取满足业务条件及距离限制的最近对象。</summary>
     public override void _PhysicsProcess(double delta)
     {
-        if (_context == null || !_context.State.CanExplore || _context.Player.IsHidden || IsExecuting)
+        if (_context == null) return;
+        bool canExplore = _context.State.CanExplore && !_context.Player.IsHidden && !IsExecuting;
+        if (!canExplore)
         {
+            HidePrompts();
             ClearFocus();
             return;
         }
@@ -48,11 +73,13 @@ public partial class InteractionController : Node
         float nearestDistance = float.PositiveInfinity;
         foreach (InteractableBase item in _interactables)
         {
-            // 两层筛选：碰撞体决定可接近范围，InteractionRadius 限制锚点间的实际距离。
-            if (!GodotObject.IsInstanceValid(item) || !item.CanInteract(_context) || !item.OverlapsBody(_context.Player)) continue;
+            if (!GodotObject.IsInstanceValid(item)) continue;
+            bool inRange = item.CanInteract(_context) && item.IsPlayerInRange(_context);
+            item.SetPromptVisible(inRange);
+            if (!inRange) continue;
             // 比较平方距离即可，无需对每个候选执行平方根。
             float distance = item.InteractionPosition.DistanceSquaredTo(_context.Player.GlobalPosition);
-            if (distance > item.InteractionRadius * item.InteractionRadius || distance >= nearestDistance) continue;
+            if (distance >= nearestDistance) continue;
             nearest = item;
             nearestDistance = distance;
         }
@@ -68,7 +95,8 @@ public partial class InteractionController : Node
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event.IsEcho() || !@event.IsActionPressed("interact") || _context == null
-            || !_context.State.CanExplore || IsExecuting || Focused == null) return;
+            || !_context.State.CanExplore || _context.Player.IsHidden || IsExecuting
+            || !GodotObject.IsInstanceValid(Focused) || !Focused!.CanInteract(_context) || !Focused.IsPlayerInRange(_context)) return;
         GetViewport().SetInputAsHandled();
         // Godot 输入回调不等待 Task；任务内部必须自行捕获和报告异常。
         _ = ExecuteAsync(Focused);
@@ -78,6 +106,7 @@ public partial class InteractionController : Node
     private async Task ExecuteAsync(InteractableBase interactable)
     {
         IsExecuting = true;
+        HidePrompts();
         ClearFocus();
         try
         {

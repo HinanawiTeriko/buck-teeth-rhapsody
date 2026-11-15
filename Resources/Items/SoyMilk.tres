@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Inventory/ItemDefinition.cs" id="item"]
+
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/soy_milk_placeholder.png" id="art"]
+
+[resource]
+script = ExtResource("item")
+ItemId = "item.soy_milk"
+DisplayName = "豆奶"
+Icon = ExtResource("art")
+ShowPickupCloseUp = false
+PerceptionRestore = 40.0

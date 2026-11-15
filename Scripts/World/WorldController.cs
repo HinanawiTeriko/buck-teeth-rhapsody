@@ -144,7 +144,8 @@ public partial class WorldController : Node2D, IWorldService
                 continue;
             }
             if (monster.State != MonsterState.Chasing || monster.CurrentAreaId != CurrentArea.AreaId) continue;
-            if (sourcePortal == null || arrivalPortal == null || !IsMonsterOnScreen(monster)
+            if (sourcePortal is not { AllowsMonsterTravel: true } || arrivalPortal is not { AllowsMonsterTravel: true }
+                || !IsMonsterOnScreen(monster)
                 || !monster.BeginPortalTransition(sourcePortal.InteractionPosition, arrivalPortal.InteractionPosition,
                     destination.AreaId))
                 monster.Disengage();
@@ -182,7 +183,7 @@ public partial class WorldController : Node2D, IWorldService
         if (monster.IsPortalTransitionPending) return;
         if (!_areas.TryGetValue(monster.CurrentAreaId, out WorldAreaBase? current) || current is not RoomArea room) return;
         PortalInteractable? exit = room.GetInteractables().OfType<PortalInteractable>()
-            .FirstOrDefault(portal => portal.InteractionEnabled
+            .FirstOrDefault(portal => portal.InteractionEnabled && portal.AllowsMonsterTravel
                 && _areas.TryGetValue(portal.TargetAreaId, out WorldAreaBase? target)
                 && target is CorridorArea);
         if (exit == null || !_areas.TryGetValue(exit.TargetAreaId, out WorldAreaBase? corridor)
@@ -203,7 +204,7 @@ public partial class WorldController : Node2D, IWorldService
             resumePatrol: true, keepPatrolTarget: true);
     }
 
-    private string ResolveMarkerAreaId(MonsterPatrolMarker marker)
+    internal string ResolveMarkerAreaId(MonsterPatrolMarker marker)
     {
         if (!string.IsNullOrWhiteSpace(marker.AreaId)) return marker.AreaId.Trim();
         for (Node? parent = marker.GetParent(); parent != null; parent = parent.GetParent())
@@ -229,7 +230,7 @@ public partial class WorldController : Node2D, IWorldService
             string areaId = pending.Dequeue();
             foreach (PortalInteractable portal in _areas[areaId].GetInteractables().OfType<PortalInteractable>())
             {
-                if (!portal.InteractionEnabled || !_areas.ContainsKey(portal.TargetAreaId)
+                if (!portal.InteractionEnabled || !portal.AllowsMonsterTravel || !_areas.ContainsKey(portal.TargetAreaId)
                     || !_areas[portal.TargetAreaId].TryGetSpawn(portal.TargetSpawnId, out _)
                     || previous.ContainsKey(portal.TargetAreaId)) continue;
                 previous[portal.TargetAreaId] = (areaId, portal);

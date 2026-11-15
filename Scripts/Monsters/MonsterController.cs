@@ -51,6 +51,7 @@ public partial class MonsterController : CharacterBody2D
     public MonsterState State { get; private set; } = MonsterState.Idle;
     public AnimatedSprite2D Sprite { get; private set; } = null!;
     public PlayerController? Target { get; private set; }
+    internal bool IsAwaitingScriptedPursuit { get; private set; }
     public int PatrolMarkerCount => _markers.Count;
     public bool IsTransitionFollowPending => State == MonsterState.TransitionWaiting;
     /// <summary>是否仍在执行“走到源入口并进入目标区域”的转移流程。</summary>
@@ -60,8 +61,9 @@ public partial class MonsterController : CharacterBody2D
     public string CurrentAreaId { get; private set; } = "";
     /// <summary>玩家当前所在区域，由 WorldController 在区域激活时更新。</summary>
     public string TargetAreaId { get; private set; } = "";
-    /// <summary>三档技能等外部规则设置的强制锁定；开启时距离不会触发普通脱战。</summary>
-    public bool IsForceLocked { get; private set; }
+    private Vector2 _spawnPosition;
+    private bool _scriptedPursuit;
+    private string _spawnAreaId = "";
 
     private readonly List<MonsterPatrolMarker> _markers = [];
     private readonly RandomNumberGenerator _random = new();
@@ -83,6 +85,8 @@ public partial class MonsterController : CharacterBody2D
         _random.Randomize();
         Target = ResolveTarget();
         SetAreaContext(InitialAreaId);
+        _spawnPosition = GlobalPosition;
+        _spawnAreaId = CurrentAreaId;
         _world = GetTree().Root.FindChild("World", true, false) as WorldController;
         CallDeferred(MethodName.RefreshPatrolMarkers);
         SetState(StartPatrolling ? MonsterState.Patrolling : MonsterState.Idle);
@@ -92,29 +96,65 @@ public partial class MonsterController : CharacterBody2D
 
     public override void _EnterTree() => AddToGroup(GroupName);
 
+    /// <summary>从预置出生位置和路线起点重新开始巡逻。</summary>
+    internal void RestartPatrolAtSpawn() => RestartPatrol(_spawnPosition, _spawnAreaId);
+
+    internal void RestartPatrolAtFirstMarker()
+    {
+        RefreshPatrolMarkers();
+        if (_markers.Count == 0)
+        {
+            RestartPatrolAtSpawn();
+            return;
+        }
+
+        MonsterPatrolMarker first = _markers[0];
+        string areaId = _world?.ResolveMarkerAreaId(first) ?? first.AreaId;
+        RestartPatrol(first.GlobalPosition, string.IsNullOrWhiteSpace(areaId) ? _spawnAreaId : areaId);
+    }
+
+    private void RestartPatrol(Vector2 position, string areaId)
+    {
+        _scriptedPursuit = false;
+        IsAwaitingScriptedPursuit = false;
+        GlobalPosition = position;
+        SetAreaContext(areaId);
+        UpdateSpriteVisibility();
+        ClearPortalTransition();
+        StopMoving();
+        _markerIndex = _markers.Count > 0 ? 0 : -1;
+        _patrolDirection = 1;
+        SetState(StartPatrolling && _markers.Count > 0 ? MonsterState.Patrolling : MonsterState.Idle);
+    }
+
     /// <summary>由技能或难度系统调整索敌范围，不改变怪物自身的基础 Inspector 配置。</summary>
     public void SetDetectionDistanceMultiplier(float multiplier) =>
         DetectionDistanceMultiplier = Mathf.Max(0.1f, multiplier);
 
-    /// <summary>
-    /// 将怪物放到目标周围的有效索敌边缘并立即锁定。
-    /// 这是三档技能的集成入口；真正的传送时机仍由技能控制器决定。
-    /// </summary>
-    public bool ForceLockToTarget(bool useMaxDetectionDistance = true)
-    {
-        Target ??= ResolveTarget();
-        if (Target == null || !GodotObject.IsInstanceValid(Target) || !Target.IsInsideTree()) return false;
-        Vector2 offset = GlobalPosition - Target.GlobalPosition;
-        Vector2 direction = offset.LengthSquared() > 0.001f ? offset.Normalized() : Vector2.Right;
-        if (useMaxDetectionDistance)
-            GlobalPosition = Target.GlobalPosition + direction * EffectiveAggroDistance;
-        IsForceLocked = true;
-        SetState(MonsterState.Chasing);
-        return true;
-    }
-
     public override void _PhysicsProcess(double delta)
     {
+        if (IsAwaitingScriptedPursuit) return;
+        if (_scriptedPursuit && Target is { } scriptedTarget)
+        {
+            if (ShouldDisengage(scriptedTarget))
+            {
+                SetState(MonsterState.Idle);
+                StopMoving();
+            }
+            else
+            {
+                SetState(MonsterState.Chasing);
+                MoveTowards(scriptedTarget.GlobalPosition, ChaseSpeed, RunAnimation);
+            }
+            return;
+        }
+
+        if (IsPursuitPortalTransitionPending && Target?.DebugInvincible == true)
+        {
+            Disengage();
+            return;
+        }
+
         float step = Mathf.Max(0, (float)delta);
         if (State == MonsterState.TransitionToPortal)
         {
@@ -193,14 +233,21 @@ public partial class MonsterController : CharacterBody2D
             return order != 0 ? order : left.GetPath().ToString().CompareTo(right.GetPath().ToString(), StringComparison.Ordinal);
         });
         _markerIndex = _markers.Count == 0 ? -1 : Mathf.Clamp(_markerIndex, 0, _markers.Count - 1);
-        if (_markers.Count > 0 && State == MonsterState.Idle && StartPatrolling)
+        if (_markers.Count > 0 && State == MonsterState.Idle && StartPatrolling
+            && !IsAwaitingScriptedPursuit && !_scriptedPursuit)
             SetState(MonsterState.Patrolling);
     }
 
     /// <summary>取消已过期的追击路径；玩家折返时继续在当前区域追击。</summary>
     internal void CancelPortalPursuit(string playerAreaId)
     {
-        if (!IsPursuitPortalTransitionPending || _transitionDestinationAreaId == playerAreaId) return;
+        if (!IsPursuitPortalTransitionPending) return;
+        if (Target?.DebugInvincible == true)
+        {
+            Disengage();
+            return;
+        }
+        if (_transitionDestinationAreaId == playerAreaId) return;
 
         ClearPortalTransition();
         if (CurrentAreaId == playerAreaId) SetState(MonsterState.Chasing);
@@ -214,7 +261,7 @@ public partial class MonsterController : CharacterBody2D
     public bool BeginPortalTransition(Vector2 portalPosition, Vector2 arrivalPosition, string destinationAreaId,
         bool resumePatrol = false, bool keepPatrolTarget = false, float? delayOverride = null)
     {
-        if ((!resumePatrol && State != MonsterState.Chasing) || (!resumePatrol && Target == null)) return false;
+        if (!resumePatrol && (State != MonsterState.Chasing || Target == null || Target.DebugInvincible)) return false;
         _transitionPortalPosition = portalPosition;
         _transitionArrivalPosition = arrivalPosition;
         _transitionDestinationAreaId = destinationAreaId ?? "";
@@ -229,15 +276,14 @@ public partial class MonsterController : CharacterBody2D
     {
         GlobalPosition = _transitionArrivalPosition;
         StopMoving();
-        if (!string.IsNullOrWhiteSpace(_transitionDestinationAreaId))
-            CurrentAreaId = _transitionDestinationAreaId;
+        SetAreaContext(_transitionDestinationAreaId);
         bool resumePatrol = _transitionResumePatrol;
         bool keepPatrolTarget = _transitionKeepPatrolTarget;
         ClearPortalTransition();
-        // 进门后按新的区域与索敌范围重新确认仇恨。三档锁定沿用追击中的脱战规则。
+        // 进门后按新的区域与索敌范围重新确认仇恨。
         if (!resumePatrol)
         {
-            if (Target != null && (IsForceLocked ? !ShouldDisengageFromTarget(Target) : CanDetectTarget(Target)))
+            if (Target != null && CanDetectTarget(Target))
                 SetState(MonsterState.Chasing);
             else
                 Disengage();
@@ -261,32 +307,63 @@ public partial class MonsterController : CharacterBody2D
     /// <summary>设置怪物当前所属区域；区域转移完成前不会提前更新。</summary>
     public void SetAreaContext(string areaId)
     {
-        if (!string.IsNullOrWhiteSpace(areaId)) CurrentAreaId = areaId.Trim();
+        if (string.IsNullOrWhiteSpace(areaId)) return;
+        CurrentAreaId = areaId.Trim();
+        UpdateSpriteVisibility();
     }
 
     /// <summary>更新玩家当前区域，用于阻止旧区域怪物仅凭全局距离重新索敌。</summary>
     public void SetTargetAreaContext(string areaId)
     {
-        if (!string.IsNullOrWhiteSpace(areaId)) TargetAreaId = areaId.Trim();
+        if (string.IsNullOrWhiteSpace(areaId)) return;
+        TargetAreaId = areaId.Trim();
+        UpdateSpriteVisibility();
+    }
+
+    private void UpdateSpriteVisibility()
+    {
+        if (Sprite == null) return;
+        // 房间和走廊可以重叠，只绘制实际位于玩家当前区域的怪物。
+        Sprite.Visible = !IsAwaitingScriptedPursuit && (TargetAreaId.Length == 0 || CurrentAreaId == TargetAreaId);
+    }
+
+    internal void BeginScriptedPursuit(PlayerController target, string areaId, Vector2 position)
+    {
+        IsAwaitingScriptedPursuit = false;
+        ClearPortalTransition();
+        StopMoving();
+        Target = target;
+        SetAreaContext(areaId);
+        SetTargetAreaContext(areaId);
+        GlobalPosition = position;
+        _scriptedPursuit = true;
+        SetState(target.DebugInvincible ? MonsterState.Idle : MonsterState.Chasing);
+    }
+
+    internal void AwaitScriptedPursuit()
+    {
+        _scriptedPursuit = false;
+        IsAwaitingScriptedPursuit = true;
+        ClearPortalTransition();
+        StopMoving();
+        SetState(MonsterState.Idle);
+        UpdateSpriteVisibility();
     }
 
     /// <summary>立即清除锁定并回到巡逻；区域外停用时不销毁怪物实例。</summary>
     public void Disengage()
     {
+        _scriptedPursuit = false;
         ClearPortalTransition();
-        IsForceLocked = false;
         StopMoving();
         ResumePatrolFromNearestMarker();
         EmitSignal(SignalName.Disengaged);
     }
 
-    /// <summary>解除外部强制锁定并恢复普通仇恨/脱战规则。</summary>
-    public void ClearForceLock() => IsForceLocked = false;
-
     /// <summary>选择离当前位置最近的巡逻点，沿当前方向继续巡逻，允许跳过已经错过的点。</summary>
     public void ResumePatrolFromNearestMarker()
     {
-        if (_markers.Count == 0 || !StartPatrolling)
+        if (_markers.Count == 0 || !StartPatrolling || IsAwaitingScriptedPursuit)
         {
             SetState(MonsterState.Idle);
             return;
@@ -311,7 +388,7 @@ public partial class MonsterController : CharacterBody2D
     /// <summary>保留给不同怪物或技能覆盖的发现规则；基础实现只检查目标、躲藏和距离。</summary>
     protected virtual bool CanDetectTarget(PlayerController target)
     {
-        if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree() || target.IsHidden) return false;
+        if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree() || target.IsHidden || target.DebugInvincible) return false;
         if (!string.IsNullOrWhiteSpace(CurrentAreaId) && !string.IsNullOrWhiteSpace(TargetAreaId)
             && !string.Equals(CurrentAreaId, TargetAreaId, StringComparison.Ordinal)) return false;
         return GlobalPosition.DistanceTo(target.GlobalPosition) <= EffectiveAggroDistance;
@@ -320,12 +397,11 @@ public partial class MonsterController : CharacterBody2D
     /// <summary>保留给不同怪物或技能覆盖的脱战规则，默认脱战距离严格大于仇恨距离。</summary>
     protected virtual bool ShouldDisengageFromTarget(PlayerController target)
     {
-        if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree() || target.IsHidden) return true;
+        if (!GodotObject.IsInstanceValid(target) || !target.IsInsideTree() || target.IsHidden || target.DebugInvincible) return true;
         if (!string.IsNullOrWhiteSpace(CurrentAreaId) && !string.IsNullOrWhiteSpace(TargetAreaId)
             && !string.Equals(CurrentAreaId, TargetAreaId, StringComparison.Ordinal)) return true;
-        if (IsForceLocked) return false;
         float distance = GlobalPosition.DistanceTo(target.GlobalPosition);
-        return distance >= EffectiveDisengageDistance;
+        return !_scriptedPursuit && distance >= EffectiveDisengageDistance;
     }
 
     protected float EffectiveAggroDistance => Mathf.Max(0, AggroDistance) * Mathf.Max(0.1f, DetectionDistanceMultiplier);

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="Line"]
+script = ExtResource("line")
+Speaker = "小纸条"
+Text = "噪声过大，等待检修，在此纸被撕除之前请勿开机（78dB）"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("Line")])

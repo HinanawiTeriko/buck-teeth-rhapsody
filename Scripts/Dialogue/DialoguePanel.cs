@@ -21,18 +21,43 @@ public partial class DialoguePanel : Control, IDialogueService
         SceneTree,
     }
 
+    private const string DefaultSpeaker = "吴明视";
+
     private GameState _state = null!;
+    private TextureRect? _backdrop;
+    private Texture2D? _defaultBackground;
+    private Texture2D? _backgroundTexture;
     private Label _speaker = null!;
     private RichTextLabel _text = null!;
     private Button _advance = null!;
+    private Control _choices = null!;
+    private Button _yes = null!;
+    private Button _no = null!;
+    private bool _hasChoices;
     private readonly List<DialogueLine> _lines = [];
     private int _index;
-    private TaskCompletionSource<bool>? _completion;
+    private int _characterCount;
+    private double _letterProgress;
+    private TaskCompletionSource<bool?>? _completion;
     private bool _treePauseApplied;
     private bool _treeWasPaused;
 
     /// <summary>默认暂停场景树；可在 Inspector 或调用方切换以支持特殊追击和演出场景。</summary>
     [Export] public DialoguePausePolicy PausePolicy { get; set; } = DialoguePausePolicy.SceneTree;
+    /// <summary>每秒显示的字符数。</summary>
+    [Export(PropertyHint.Range, "1,120,1,or_greater")] public float CharactersPerSecond { get; set; } = 30f;
+    /// <summary>覆盖对话框背景贴图；留空时使用 DialogueBox 场景中的默认背景。</summary>
+    [Export]
+    public Texture2D? BackgroundTexture
+    {
+        get => _backgroundTexture;
+        set
+        {
+            _backgroundTexture = value;
+            if (_backdrop != null) _backdrop.Texture = value ?? _defaultBackground;
+        }
+    }
+
     /// <summary>是否有正在等待玩家推进的会话。</summary>
     public bool IsActive => _completion != null;
     /// <summary>当前台词索引；没有会话时为 -1。</summary>
@@ -43,10 +68,19 @@ public partial class DialoguePanel : Control, IDialogueService
     /// <summary>缓存预置控件和按钮事件；对话框固定节点由独立 DialogueBox.tscn 提供。</summary>
     public override void _Ready()
     {
+        _backdrop = GetNode<TextureRect>("DialogueBox/Backdrop");
+        _defaultBackground = _backdrop.Texture;
+        _backdrop.Texture = BackgroundTexture ?? _defaultBackground;
         _speaker = GetNode<Label>("DialogueBox/Panel/Margin/Lines/Speaker");
         _text = GetNode<RichTextLabel>("DialogueBox/Panel/Margin/Lines/Text");
+        _text.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
         _advance = GetNode<Button>("DialogueBox/Panel/Margin/Lines/Advance");
-        _advance.Pressed += Advance;
+        _advance.Pressed += RevealOrAdvance;
+        _choices = GetNode<Control>("DialogueBox/Panel/Margin/Lines/Choices");
+        _yes = _choices.GetNode<Button>("Yes");
+        _no = _choices.GetNode<Button>("No");
+        _yes.Pressed += () => _completion?.TrySetResult(true);
+        _no.Pressed += () => _completion?.TrySetResult(false);
         Hide();
     }
 
@@ -62,6 +96,25 @@ public partial class DialoguePanel : Control, IDialogueService
         if (dialogue == null) return Task.FromResult(false);
         return ShowLinesAsync(dialogue.Lines, cancellationToken);
     }
+
+    /// <summary>在导演持有演出输入时借用面板，关闭后继续当前演出。</summary>
+    internal Task<bool> ShowDuringCutsceneAsync(DialogueData dialogue, CancellationToken cancellationToken) =>
+        ShowLinesInternalAsync(CloneLines(dialogue.Lines), cancellationToken, GameplayMode.Cutscene);
+
+    /// <summary>谜题持有输入时在谜题画面上方显示一句对白。</summary>
+    internal Task<bool> ShowDuringPuzzleAsync(string text, CancellationToken cancellationToken) =>
+        ShowDuringPuzzleAsync(new DialogueLine { Text = text }, cancellationToken);
+
+    internal Task<bool> ShowDuringPuzzleAsync(DialogueLine line, CancellationToken cancellationToken) =>
+        ShowLinesInternalAsync([CloneLine(line)], cancellationToken, GameplayMode.Puzzle);
+
+    internal Task<bool?> ShowOverItemAsync(DialogueData dialogue, CancellationToken cancellationToken) =>
+        ShowSessionAsync(CloneLines(dialogue.Lines), cancellationToken, GameplayMode.ItemCloseUp);
+
+    /// <summary>在道具特写上展示对白，最后一句读完后等待选择。</summary>
+    internal Task<bool?> ShowChoiceOverItemAsync(IEnumerable<DialogueLine> lines, string yesText, string noText,
+        CancellationToken cancellationToken) =>
+        ShowSessionAsync(CloneLines(lines), cancellationToken, GameplayMode.ItemCloseUp, (yesText, noText));
 
     /// <summary>直接以一组台词开启本次会话，适合运行时拼接的剧情文本。</summary>
     public Task<bool> ShowLinesAsync(IEnumerable<DialogueLine> lines, CancellationToken cancellationToken = default)
@@ -113,44 +166,106 @@ public partial class DialoguePanel : Control, IDialogueService
         return true;
     }
 
-    /// <summary>推进一条；超出最后一条时完成任务，重复调用用 TrySetResult 安全忽略。</summary>
+    /// <summary>由脚本直接推进到下一条；最后一条后完成对话。</summary>
     public void Advance()
     {
-        if (!IsActive) return;
-        _index++;
-        if (_index >= _lines.Count) _completion!.TrySetResult(true);
-        else RenderLine();
+        if (_completion is not { Task.IsCompleted: false }) return;
+        if (_index + 1 < _lines.Count)
+        {
+            _index++;
+            RenderLine();
+        }
+        else if (_hasChoices)
+            RevealWholeLine();
+        else
+            _completion.TrySetResult(true);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!IsActive || _text.VisibleCharacters < 0) return;
+        _letterProgress += delta * Mathf.Max(1f, CharactersPerSecond);
+        if (_letterProgress >= _characterCount)
+            RevealWholeLine();
+        else
+            _text.VisibleCharacters = (int)_letterProgress;
+    }
+
+    private void RevealWholeLine()
+    {
+        _text.VisibleCharacters = -1;
+        if (!_hasChoices || _index + 1 != _lines.Count || _choices.Visible) return;
+        _advance.Hide();
+        _choices.Show();
+        if (IsVisibleInTree()) _no.GrabFocus();
+    }
+
+    private void RevealOrAdvance()
+    {
+        if (!IsActive || _choices.Visible) return;
+        if (_text.VisibleCharacters >= 0)
+            RevealWholeLine();
+        else
+            Advance();
     }
 
     /// <summary>面板显示期间消费单次 F 输入，防止同一次按键传给世界交互。</summary>
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!Visible || @event.IsEcho() || !@event.IsActionPressed("interact")) return;
-        GetViewport().SetInputAsHandled();
-        Advance();
+        if (!Visible || @event.IsEcho()) return;
+        if (_hasChoices && @event.IsActionPressed("cancel"))
+        {
+            GetViewport().SetInputAsHandled();
+            _completion?.TrySetResult(null);
+        }
+        else if (@event.IsActionPressed("interact"))
+        {
+            GetViewport().SetInputAsHandled();
+            if (!_choices.Visible)
+                RevealOrAdvance();
+            else if (_yes.HasFocus() || _no.HasFocus())
+                _completion?.TrySetResult(_yes.HasFocus());
+        }
     }
 
-    private async Task<bool> ShowLinesInternalAsync(IReadOnlyList<DialogueLine> lines, CancellationToken cancellationToken)
+    private async Task<bool> ShowLinesInternalAsync(IReadOnlyList<DialogueLine> lines, CancellationToken cancellationToken,
+        GameplayMode? owner = null) =>
+        await ShowSessionAsync(lines, cancellationToken, owner) == true;
+
+    private async Task<bool?> ShowSessionAsync(IReadOnlyList<DialogueLine> lines, CancellationToken cancellationToken,
+        GameplayMode? owner, (string Yes, string No)? choices = null)
     {
-        if (lines.Count == 0 || !_state.TryAcquire(GameplayMode.Dialogue, out IDisposable? lease)) return false;
+        if (lines.Count == 0 || IsActive) return null;
+        IDisposable? lease = null;
+        if (owner is { } mode ? _state.Mode != mode
+            : !_state.TryAcquire(GameplayMode.Dialogue, out lease)) return null;
         using (lease)
         using (var linked = CancellationTokenSource.CreateLinkedTokenSource(_state.Lifetime, cancellationToken))
         {
             _lines.Clear();
             _lines.AddRange(lines);
             _index = 0;
-            _completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _completion = new TaskCompletionSource<bool?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _hasChoices = choices.HasValue;
+            if (choices is { } labels)
+            {
+                _yes.Text = labels.Yes;
+                _no.Text = labels.No;
+            }
             _treePauseApplied = false;
             _treeWasPaused = false;
-            ApplyPausePolicy();
+            if (owner == null) ApplyPausePolicy();
             RenderLine();
             Show();
-            _advance.GrabFocus();
+            if (_choices.Visible) _no.GrabFocus();
+            else _advance.GrabFocus();
             try { return await _completion.Task.WaitAsync(linked.Token); }
             finally
             {
                 Hide();
-                _advance.ReleaseFocus();
+                _choices.Hide();
+                if (_advance.IsInsideTree()) _advance.ReleaseFocus();
+                _hasChoices = false;
                 RestorePausePolicy();
                 _lines.Clear();
                 _completion = null;
@@ -178,14 +293,32 @@ public partial class DialoguePanel : Control, IDialogueService
     {
         if (_lines.Count == 0 || _index < 0 || _index >= _lines.Count) return;
         DialogueLine line = _lines[_index];
-        _speaker.Text = line.Speaker;
+        _choices.Hide();
+        _advance.Show();
+        _speaker.Text = string.IsNullOrWhiteSpace(line.Speaker) ? DefaultSpeaker : line.Speaker;
+        if (line.TextColor.A > 0)
+            _text.AddThemeColorOverride("default_color", line.TextColor);
+        else
+            _text.RemoveThemeColorOverride("default_color");
+        _text.BbcodeEnabled = line.UseBbcode;
         _text.Text = line.Text;
-        _advance.Text = "";
+        _characterCount = _text.GetTotalCharacterCount();
+        _letterProgress = 0;
+        _text.VisibleCharacters = 0;
+        if (_characterCount == 0) RevealWholeLine();
     }
 
     private static List<DialogueLine> CloneLines(IEnumerable<DialogueLine> lines) =>
         lines?.Where(line => line != null).Select(CloneLine).ToList() ?? [];
 
     private static DialogueLine CloneLine(DialogueLine line) =>
-        new() { Speaker = line.Speaker ?? "", Text = line.Text ?? "" };
+        new()
+        {
+            LineId = line.LineId,
+            Emotion = line.Emotion,
+            TextColor = line.TextColor,
+            UseBbcode = line.UseBbcode,
+            Speaker = line.Speaker ?? "",
+            Text = line.Text ?? "",
+        };
 }

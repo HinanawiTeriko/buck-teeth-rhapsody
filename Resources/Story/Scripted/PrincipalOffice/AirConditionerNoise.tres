@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="Line"]
+script = ExtResource("line")
+Speaker = "小纸条"
+Text = "现在太冷了，而且开起来很吵，应该不用开空调吧？（40dB）"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("Line")])

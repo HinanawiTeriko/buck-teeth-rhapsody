@@ -1,85 +1,80 @@
 [gd_scene format=3 uid="uid://batsphr7vslcv"]
 
 [ext_resource type="Script" uid="uid://ck5i7yy85sil4" path="res://Scripts/Monsters/MonsterController.cs" id="1_controller"]
-[ext_resource type="Texture2D" uid="uid://c4hfonkwhb0dx" path="res://Arts/Images/Objects/monster_placeholder.svg" id="2_texture"]
-[ext_resource type="Texture2D" uid="uid://5yade7pbdh5y" path="res://Arts/Images/Monsters/monster_run_Sheet.png" id="3_p7ybc"]
-[ext_resource type="Texture2D" uid="uid://bjhwems5ddnkw" path="res://Arts/Images/Monsters/monster_walk_Sheet.png" id="4_r212c"]
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_monster"]
-atlas = ExtResource("2_texture")
-region = Rect2(0, 0, 96, 128)
+[ext_resource type="Texture2D" uid="uid://b3ycxh71s8yai" path="res://Arts/Images/Monsters/monster_run_Sheet.png" id="3_p7ybc"]
+[ext_resource type="Texture2D" uid="uid://bmodbi18ajavy" path="res://Arts/Images/Monsters/monster_walk_Sheet.png" id="4_r212c"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_r212c"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(0, 0, 1004, 902)
+region = Rect2(0, 0, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gihtd"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(1004, 0, 1004, 902)
+region = Rect2(846, 0, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_v4pbn"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(2008, 0, 1004, 902)
+region = Rect2(1692, 0, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_dntrk"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(3012, 0, 1004, 902)
+region = Rect2(2538, 0, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_6nhkl"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(4016, 0, 1004, 902)
+region = Rect2(3384, 0, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1q1sq"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(5020, 0, 1004, 902)
+region = Rect2(4230, 0, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_kkh3h"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(0, 902, 1004, 902)
+region = Rect2(0, 1002, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_avawf"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(1004, 902, 1004, 902)
+region = Rect2(846, 1002, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mr1dq"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(2008, 902, 1004, 902)
+region = Rect2(1692, 1002, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_o3j6v"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(3012, 902, 1004, 902)
+region = Rect2(2538, 1002, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_06t2x"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(4016, 902, 1004, 902)
+region = Rect2(3384, 1002, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_458v7"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(5020, 902, 1004, 902)
+region = Rect2(4230, 1002, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_7gi1q"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(0, 1804, 1004, 902)
+region = Rect2(0, 2004, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_fbsys"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(1004, 1804, 1004, 902)
+region = Rect2(846, 2004, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_6x68n"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(2008, 1804, 1004, 902)
+region = Rect2(1692, 2004, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_o0yl1"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(3012, 1804, 1004, 902)
+region = Rect2(2538, 2004, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gyoep"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(4016, 1804, 1004, 902)
+region = Rect2(3384, 2004, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_d36vp"]
 atlas = ExtResource("3_p7ybc")
-region = Rect2(5020, 1804, 1004, 902)
+region = Rect2(4230, 2004, 846, 1002)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gtfox"]
 atlas = ExtResource("4_r212c")
@@ -341,14 +336,6 @@ region = Rect2(5922, 7014, 846, 1002)
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_monster")
-}],
-"loop": 1,
-"name": &"idle",
-"speed": 2.0
-}, {
-"frames": [{
-"duration": 1.0,
 "texture": SubResource("AtlasTexture_r212c")
 }, {
 "duration": 1.0,
@@ -605,21 +592,22 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2ho3i"]
-size = Vector2(533, 845)
+size = Vector2(467.5, 724.5)
 
 [node name="Monster" type="CharacterBody2D" unique_id=801611033]
 script = ExtResource("1_controller")
 metadata/_edit_horizontal_guides_ = [-861.0]
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1483166138]
-position = Vector2(-450, -877)
+position = Vector2(-432, -960)
 sprite_frames = SubResource("SpriteFrames_monster")
-animation = &"walk"
-frame_progress = 0.08420524
+animation = &"run"
+frame_progress = 0.20697933
 centered = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2009570091]
-position = Vector2(-81.5, -423.5)
+position = Vector2(0, -363)
+scale = Vector2(1.56, 1)
 shape = SubResource("RectangleShape2D_2ho3i")
 
 [node name="DetectionAnchor" type="Marker2D" parent="." unique_id=141979932]

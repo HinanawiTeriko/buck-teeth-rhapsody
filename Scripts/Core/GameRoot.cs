@@ -33,6 +33,8 @@ public partial class GameRoot : Node
     public Hud Hud { get; private set; } = null!;
     /// <summary>可等待完成的对话面板。</summary>
     public DialoguePanel Dialogue { get; private set; } = null!;
+    /// <summary>固定的拾取展示面板。</summary>
+    public ItemCloseUp ItemCloseUp { get; private set; } = null!;
     /// <summary>管理临时谜题实例的固定宿主。</summary>
     public PuzzleHost Puzzles { get; private set; } = null!;
     /// <summary>切换区域时覆盖画面的淡入淡出层。</summary>
@@ -45,6 +47,7 @@ public partial class GameRoot : Node
     public SkillController Skills { get; private set; } = null!;
     /// <summary>供所有交互对象共享的服务访问上下文。</summary>
     public InteractionContext Context { get; private set; } = null!;
+    internal PrincipalOfficeChase PrincipalChase { get; private set; } = null!;
 
     /// <summary>按“查找节点 → 绑定依赖 → 进入初始区域 → 绑定蒙版”的顺序完成初始化。</summary>
     public override void _Ready()
@@ -57,29 +60,42 @@ public partial class GameRoot : Node
         Cutscenes = GetNode<CutsceneDirector>("Cutscenes");
         Hud = GetNode<Hud>("Hud");
         Dialogue = Hud.GetNode<DialoguePanel>("Dialogue");
+        ItemCloseUp = Hud.GetNode<ItemCloseUp>("ItemCloseUp");
         Puzzles = Hud.GetNode<PuzzleHost>("Puzzles");
         Transition = GetNode<TransitionOverlay>("Transition");
         Death = GetNode<DeathSequence>("Death");
         VisibilityMask = GetNode<VisibilityMask>("VisibilityMask");
         Skills = GetNode<SkillController>("Skills");
+        PrincipalChase = GetNode<PrincipalOfficeChase>("PrincipalOfficeChase");
         Context = new InteractionContext(this);
 
         // 此时只建立引用，先让全部服务认识同一个状态节点，再允许玩家开始探索。
         Dialogue.Bind(State);
+        ItemCloseUp.Bind(State);
+        Hud.GetNode<SoyMilkBag>("SoyMilkBag").Bind(this);
         Puzzles.Bind(State);
         Cutscenes.Bind(State);
         Skills.Bind(State);
         Interactions.Bind(Context);
         World.Bind(State, Transition, Interactions);
         World.Player.Bind(State);
+        World.Areas["room_105"].GetNode<Classroom105Story>("Story").Bind(Context);
+        World.Areas["room_205"].GetNode<MusicRoomPuzzle>("Piano").Bind(Context);
+        World.Areas["hall"].GetNode<PrincipalOfficeStory>("Story").Bind(Context);
+        PrincipalChase.Bind(this);
+        foreach (CorridorArea corridor in World.Areas.Values.OfType<CorridorArea>())
+            corridor.RightPassage?.Bind(this);
         World.EnterInitialArea();
         Death.Bind(this);
         // 初次传送与镜头边界已就绪，蒙版从正确的玩家画布位置开始显示。
         VisibilityMask.Bind(World.Player);
+        GetNode<MonsterWarningOverlay>("MonsterWarning").Bind(Context);
+        foreach (StorySequence sequence in Cutscenes.GetChildren().OfType<StorySequence>())
+            sequence.Bind(Context);
+        GetNode<ListeningCorridorWarning>("ListeningCorridorWarning").Bind(Context);
+        GetNode<DormSecret>("DormSecret").Bind(Context);
         Skills.MaskProfileRequested += OnSkillMaskProfileRequested;
         Skills.MonsterDetectionMultiplierRequested += OnSkillMonsterDetectionMultiplierRequested;
-        Skills.MonsterCaptureRequested += OnSkillMonsterCaptureRequested;
-        Skills.ActiveChanged += OnSkillActiveChanged;
         Hud.GetNode<SkillHud>("SkillHud").Bind(Skills);
     }
 
@@ -91,30 +107,9 @@ public partial class GameRoot : Node
             if (node is MonsterController monster) monster.SetDetectionDistanceMultiplier(multiplier);
     }
 
-    private void OnSkillMonsterCaptureRequested(bool useMonsterMaxDetectionDistance, bool forceLock)
-    {
-        if (!forceLock) return;
-        foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
-            if (node is MonsterController monster)
-            {
-                monster.SetAreaContext(World.CurrentArea.AreaId);
-                monster.SetTargetAreaContext(World.CurrentArea.AreaId);
-                monster.ForceLockToTarget(useMonsterMaxDetectionDistance);
-            }
-    }
-
-    private void OnSkillActiveChanged(bool active)
-    {
-        if (active) return;
-        foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
-            if (node is MonsterController monster) monster.ClearForceLock();
-    }
-
     public override void _ExitTree()
     {
         Skills.MaskProfileRequested -= OnSkillMaskProfileRequested;
         Skills.MonsterDetectionMultiplierRequested -= OnSkillMonsterDetectionMultiplierRequested;
-        Skills.MonsterCaptureRequested -= OnSkillMonsterCaptureRequested;
-        Skills.ActiveChanged -= OnSkillActiveChanged;
     }
 }

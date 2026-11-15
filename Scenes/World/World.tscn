@@ -24,6 +24,8 @@
 [ext_resource type="PackedScene" path="res://Scenes/World/Rooms/RoomWC2.tscn" id="room_WC2"]
 [ext_resource type="Script" uid="uid://qlqn4myudjd8" path="res://Scripts/World/WorldController.cs" id="script"]
 
+[ext_resource type="PackedScene" path="res://Scenes/World/Rooms/PrincipalOffice.tscn" id="principal_office"]
+
 [node name="World" type="Node2D" unique_id=1486993203]
 script = ExtResource("script")
 InitialAreaId = "room_201"
@@ -88,6 +90,9 @@ visible = false
 visible = false
 
 [node name="Room207" parent="Floors/Floor2" unique_id=344936858 instance=ExtResource("room_207")]
+visible = false
+
+[node name="PrincipalOffice" parent="Floors/Floor2" instance=ExtResource("principal_office")]
 visible = false
 
 [node name="Player" parent="." unique_id=105425601 instance=ExtResource("player")]

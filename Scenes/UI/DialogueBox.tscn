@@ -1,6 +1,11 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Theme" path="res://Resources/UI/PrototypeTheme.tres" id="theme"]
+
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/dialog_box.png" id="background"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="advance_icon"]
+
+[sub_resource type="StyleBoxEmpty" id="IconStyle"]
 
 [node name="DialogueBox" type="Control"]
 layout_mode = 0
@@ -12,7 +17,18 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("theme")
 
-[node name="Panel" type="PanelContainer" parent="."]
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode = 0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("background")
+expand_mode = 1
+
+[node name="Panel" type="MarginContainer" parent="."]
 layout_mode = 0
 anchor_top = 1.0
 anchor_right = 1.0
@@ -42,10 +58,34 @@ theme_override_font_sizes/font_size = 32
 [node name="Text" type="RichTextLabel" parent="Panel/Margin/Lines"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 145)
-fit_content = true
-scroll_active = false
+theme_override_font_sizes/normal_font_size = 38
+fit_content = false
+scroll_active = true
 
 [node name="Advance" type="Button" parent="Panel/Margin/Lines"]
 layout_mode = 2
 size_flags_horizontal = 8
-text = ""
+custom_minimum_size = Vector2(64, 64)
+theme_override_styles/normal = SubResource("IconStyle")
+theme_override_styles/pressed = SubResource("IconStyle")
+theme_override_styles/hover = SubResource("IconStyle")
+theme_override_styles/focus = SubResource("IconStyle")
+theme_override_constants/icon_max_width = 54
+icon = ExtResource("advance_icon")
+icon_alignment = 1
+expand_icon = true
+flat = true
+
+[node name="Choices" type="HBoxContainer" parent="Panel/Margin/Lines"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 8
+theme_override_constants/separation = 20
+
+[node name="Yes" type="Button" parent="Panel/Margin/Lines/Choices"]
+custom_minimum_size = Vector2(210, 64)
+layout_mode = 2
+
+[node name="No" type="Button" parent="Panel/Margin/Lines/Choices"]
+custom_minimum_size = Vector2(210, 64)
+layout_mode = 2

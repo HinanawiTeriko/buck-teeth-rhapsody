@@ -27,6 +27,10 @@ public partial class VisibilityMask : CanvasLayer
     private ColorRect _overlay = null!;
     private ShaderMaterial _material = null!;
     private PlayerController? _target;
+    private Texture2D? _sampledTexture;
+    private Image? _sampledMask;
+    private string? _profileOverride;
+    private string _requestedProfile = "";
     /// <summary>最近一次更新后的玩家锚点，单位为逻辑视口像素。</summary>
     public Vector2 PlayerScreenPosition { get; private set; }
     /// <summary>整张源蒙版在逻辑视口中的显示尺寸，不只是透明开口的大小。</summary>
@@ -37,6 +41,7 @@ public partial class VisibilityMask : CanvasLayer
     {
         _overlay = GetNode<ColorRect>("Overlay");
         _material = (ShaderMaterial)_overlay.Material;
+        _requestedProfile = ActiveProfileId;
         ApplyProfile(ActiveProfileId);
         // 普通 _Process 可能早于镜头最终变换；绘制前再采样，开口才能与当帧玩家位置重合。
         RenderingServer.FramePreDraw += UpdateFrame;
@@ -66,9 +71,82 @@ public partial class VisibilityMask : CanvasLayer
     {
         VisibilityMaskProfile? profile = FindProfile(maskId);
         if (profile?.Texture == null) return false;
-        ApplyProfile(profile);
-        UpdateFrame();
+        _requestedProfile = profile.MaskId;
+        if (_profileOverride == null)
+        {
+            ApplyProfile(profile);
+            UpdateFrame();
+        }
         return true;
+    }
+
+    /// <summary>临时采用演出档案，期间继续记住技能请求，解除后恢复最新请求。</summary>
+    internal void SetCutsceneOverride(string? maskId)
+    {
+        _profileOverride = maskId;
+        ApplyProfile(maskId ?? _requestedProfile);
+        UpdateFrame();
+    }
+
+    /// <summary>在角色身体所在高度，从玩家锚点向两侧查找蒙版可见边界，返回世界 X。</summary>
+    internal bool TryGetHorizontalOpening(string profileId, Vector2 worldPoint, out Vector2 worldEdges)
+    {
+        worldEdges = Vector2.Zero;
+        VisibilityMaskProfile? profile = FindProfile(profileId);
+        if (profile?.Texture == null || _target == null) return false;
+        Image? image = GetSampledMask(profile.Texture);
+        if (image == null) return false;
+
+        Rect2 viewport = GetViewport().GetVisibleRect();
+        Transform2D canvas = _target.GetCanvasTransform();
+        Vector2 point = canvas * worldPoint;
+        if (!viewport.HasPoint(point)) return false;
+        bool VisibleAt(float x) => IsOpenAt(profile, image, viewport, new Vector2(x, point.Y));
+
+        if (!VisibleAt(point.X)) return false;
+        float left = point.X;
+        float right = point.X;
+        while (left > viewport.Position.X && VisibleAt(left)) left -= 4;
+        while (right < viewport.End.X && VisibleAt(right)) right += 4;
+        Transform2D inverse = canvas.AffineInverse();
+        worldEdges = new Vector2((inverse * new Vector2(left, point.Y)).X, (inverse * new Vector2(right, point.Y)).X);
+        return true;
+    }
+
+    /// <summary>判断世界位置在指定档案的开口内，无需切换正在显示的蒙版。</summary>
+    internal bool IsWorldPointInOpening(string profileId, Vector2 worldPoint)
+    {
+        VisibilityMaskProfile? profile = FindProfile(profileId);
+        if (_target == null || profile?.Texture is not { } texture || GetSampledMask(texture) is not { } image)
+            return false;
+        Rect2 viewport = GetViewport().GetVisibleRect();
+        Vector2 point = _target.GetCanvasTransform() * worldPoint;
+        return viewport.HasPoint(point) && IsOpenAt(profile, image, viewport, point);
+    }
+
+    private bool IsOpenAt(VisibilityMaskProfile profile, Image image, Rect2 viewport, Vector2 point)
+    {
+        Vector2 origin = _target!.GetGlobalTransformWithCanvas() * TargetOffset;
+        Vector2 maskSize = profile.SourceSize * (viewport.Size.Y / profile.SourceSize.Y) * profile.RangeScale;
+        Vector2 uv = (point - origin) / maskSize + profile.SourceAnchor / profile.SourceSize;
+        if (uv.X < 0 || uv.X >= 1 || uv.Y < 0 || uv.Y >= 1) return false;
+        return image.GetPixel((int)(uv.X * image.GetWidth()), (int)(uv.Y * image.GetHeight())).A < 0.55f;
+    }
+
+    private Image? GetSampledMask(Texture2D texture)
+    {
+        if (_sampledTexture != texture)
+        {
+            _sampledMask?.Dispose();
+            _sampledMask = texture.GetImage();
+            _sampledTexture = texture;
+            if (_sampledMask?.IsCompressed() == true && _sampledMask.Decompress() != Error.Ok)
+            {
+                _sampledMask.Dispose();
+                _sampledMask = null;
+            }
+        }
+        return _sampledMask?.IsEmpty() == false ? _sampledMask : null;
     }
 
     /// <summary>常规逻辑帧同步参数；真正绘制前仍会再次用最新镜头位置更新。</summary>
@@ -116,5 +194,9 @@ public partial class VisibilityMask : CanvasLayer
     }
 
     /// <summary>解除全局渲染事件订阅，避免场景退出后仍回调已经释放的对象。</summary>
-    public override void _ExitTree() => RenderingServer.FramePreDraw -= UpdateFrame;
+    public override void _ExitTree()
+    {
+        RenderingServer.FramePreDraw -= UpdateFrame;
+        _sampledMask?.Dispose();
+    }
 }

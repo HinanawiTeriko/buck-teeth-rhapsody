@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/PickupInteractable.tscn" id="pickup"]
+[ext_resource type="Resource" path="res://Resources/Items/SoyMilk.tres" id="milk"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="key"]
+
+[node name="SoyMilk" instance=ExtResource("pickup")]
+Item = ExtResource("milk")
+
+[node name="CartonPlaceholder" type="Polygon2D" parent="."]
+z_index = 20
+polygon = PackedVector2Array(-28, -4, 28, -4, 28, -75, 16, -93, -16, -93, -28, -75)
+color = Color(0.87, 0.82, 0.66, 1)
+
+[node name="LabelPlaceholder" type="Polygon2D" parent="CartonPlaceholder"]
+polygon = PackedVector2Array(-28, -41, 28, -41, 28, -62, -28, -62)
+color = Color(0.4, 0.56, 0.34, 1)
+
+[node name="InteractionPrompt" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -150)
+scale = Vector2(0.034, 0.034)
+z_index = 21
+texture = ExtResource("key")

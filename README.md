@@ -52,7 +52,7 @@ game.VisibilityMask.SetMaskProfile("max");
 
 `SetMaskProfile()` 会同时更新纹理、原图尺寸、锚点和范围倍率，因此不会因为换图而沿用旧锚点。`SetMask(texture, sourceSize, sourceAnchor)` 仍保留给临时或外部生成的自定义蒙版；正式内容优先使用三个档案。
 
-技能控制器已预置在 `Scenes/Game.tscn`，默认使用 `L` 键切换：一档请求 `min` 蒙版，二档提高怪物索敌倍率并发出谜题线索扩展信号，三档请求 `max` 蒙版并在可配置延迟后发出强制锁定请求。参数位于 `Resources/Skills/DefaultSkillProfile.tres`，能量条位于 `Scenes/UI/SkillHud.tscn`。
+按 **L** 开关「聆听」。开启后消耗感知力，一档扩大视野，持续聆听进入二档后提高怪物索敌范围，并显示同层怪物方位。部分交互可通过 `DialogueInteractable.TierTwoDialogue` 指定二档专属台词。首次带着二档进入走廊或在走廊升到二档时会出现一次警告。感知力耗尽即关闭，地图里的豆奶拾取后存进背包。按 **B** 打开或收起背包，也可按 **Esc** 收起。点击豆奶并选择喝下可恢复感知力，201 房间内的占位豆奶默认恢复 40 点。档位与消耗参数位于 `Resources/Skills/DefaultSkillProfile.tres`。
 
 ## 对话与怪物
 
@@ -60,7 +60,7 @@ game.VisibilityMask.SetMaskProfile("max");
 
 `Scenes/Actors/Monster.tscn` 使用 `AnimatedSprite2D` 和可替换的 SpriteFrames。把任意数量的 `Scenes/World/MonsterPatrolMarker.tscn` 放到正式区域后，怪物会按 group 动态发现标记；巡逻／追击速度、仇恨距离、脱战距离、动画键和区域切换等待都可以在 Inspector 调整。怪物巡逻时播放 `walk`，追击时播放 `run`，默认 `ChaseSpeed` 为 600 世界像素／秒。
 
-玩家过门或上下楼时，只有同区、画面内且正在追击玩家的怪物才会沿玩家刚使用的入口跟随。玩家淡入淡出期间冻结怪物，过场结束后怪物才走向源入口，等待 `TransitionFollowDelay`，再从目标入口中心进入并按索敌范围重新确认仇恨。玩家提前折返时，怪物留在同区继续追击。三档技能的强制锁定仍是独立的瞬移效果。
+玩家过门或上下楼时，只有同区、画面内且正在追击玩家的怪物才会沿玩家刚使用的入口跟随。玩家淡入淡出期间冻结怪物，过场结束后怪物才走向源入口，等待 `TransitionFollowDelay`，再从目标入口中心进入并按索敌范围重新确认仇恨。玩家提前折返时，怪物留在同区继续追击。
 
 玩家从 201 的 `Spawns/Initial` 出发，`World/Monsters/MainMonster` 从一楼男厕所门外出发。其 `school_corridors` 路线由 `World/Monsters/PatrolMarkers` 下的四个端点组成：一楼男厕所口 → 一楼右端 → 二楼左端 → 二楼右端 → 一楼男厕所口。跨层自动走现有楼梯。新增标记时沿用相同的 `RouteId`，并设置唯一的 `Order`。全局标记可按坐标匹配所在楼层走廊，室内标记放到对应房间下或显式填写 `AreaId`。
 
@@ -70,9 +70,17 @@ game.VisibilityMask.SetMaskProfile("max");
 godot-mono --path . res://Tests/MonsterDialogueTest.tscn
 ```
 
-运行后会加载主场景中的示例怪物，并由测试夹具把蓝色的 `TestDialogueObject` 临时加入一楼走廊起始段。走到物体附近按 F，即可逐句测试 [Resources/Story/TestDialogue.tres](Resources/Story/TestDialogue.tres) 中的对话；测试物体不会写回正式地图。
+测试场景沿用主场景的 201 出生点和怪物巡逻路线，并由测试夹具把蓝色的 `TestDialogueObject` 临时加入一楼走廊起始段。走到物体附近按 F，即可逐句测试 [Resources/Story/TestDialogue.tres](Resources/Story/TestDialogue.tres) 中的对话；测试物体不会写回正式地图。测试场景的 201 右侧床底下有乐谱和行李箱。它们进入最小视野且距玩家 160 世界像素以内时显示 F，最近的一项全亮，其余半透明；按 F 拾取乐谱或查看行李箱。
+
+## 怪物警示与道具特写
+
+二档技能用红边提示同层怪物的左右方位。怪物追击时使用更明显的红边；同区距离达到 `Game/MonsterWarning` 的 `NearestDistance`（默认 600 世界像素）时，使用最强警示。
+
+拾取物通过 `PickupInteractable.Item` 指定 `ItemDefinition`。`ShowPickupCloseUp` 开启时，拾取后暂停并显示 `CloseUpArtwork`；未配置特写图时使用 `Icon`，两者均留空时显示道具名称。按 F、Esc 或点击继续按钮恢复游戏。钥匙、乐谱、日记、唱片和学姐的信的资源位于 `Resources/Items/`，在放置拾取物时可直接引用。
 
 ## 被怪物追上
+
+调试时可在 `Scenes/World/World.tscn` 选中 `Player`，在 Inspector 勾选 `Debug Invincible`。默认关闭。开启时怪物会解除对玩家的追击，碰撞不会触发死亡。
 
 玩家和怪物在同一区域、碰撞形状重叠时，游戏进入死亡流程并停止操作。画面在 1 秒内淡至全黑，再播放一次死亡影片。影片槽留空或影片播放完毕时保持黑屏。
 

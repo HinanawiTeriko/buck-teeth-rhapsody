@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/World/RoomArea.cs" id="script"]
 
@@ -7,6 +7,24 @@
 [ext_resource type="Resource" path="res://Resources/World/Room205.tres" id="definition"]
 
 [ext_resource type="PackedScene" path="res://Scenes/World/RoomForeground.tscn" id="room_foreground"]
+
+[ext_resource type="Texture2D" path="res://Arts/Images/Rooms/MusicRoom/music_room.png" id="artwork"]
+
+[ext_resource type="Script" path="res://Scripts/Puzzles/MusicRoomPuzzle.cs" id="piano"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/MusicRoom205/ColoredBlocks.tres" id="intro"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/MusicRoom205/Blackboard.tres" id="blackboard"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/MusicRoom205/AfterKeys.tres" id="after_keys"]
+
+[ext_resource type="Script" path="res://Scripts/Interaction/MusicRoomExit.cs" id="exit_script"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/MusicRoom205/EmptyClassroom.tres" id="arrival"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/Interactable.tscn" id="interactable"]
+[ext_resource type="Script" path="res://Scripts/Interaction/CloseUpDialogueInteractable.cs" id="board_script"]
+[ext_resource type="Resource" path="res://Resources/Items/MusicRoomBlackboard.tres" id="board_art"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
+
+[ext_resource type="Resource" path="res://Resources/Items/MusicRoomLectern.tres" id="lectern_art"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/MusicRoom205/LectureRules.tres" id="lecture_rules"]
 
 [sub_resource type="RectangleShape2D" id="LeftWall"]
 resource_local_to_scene = true
@@ -18,13 +36,13 @@ size = Vector2(40.000000, 1400.000000)
 
 [sub_resource type="RectangleShape2D" id="Ground"]
 resource_local_to_scene = true
-size = Vector2(1180.000000, 40.000000)
+size = Vector2(4400, 40)
 
 [node name="Room205" type="Node2D"]
 script = ExtResource("script")
-position = Vector2(8001.015801, 0.000000)
+position = Vector2(8479.015801, 0)
 AreaId = "room_205"
-DisplayName = ""
+DisplayName = "音乐教室"
 FloorIndex = 2
 Height = 1080.0
 Definition = ExtResource("definition")
@@ -33,7 +51,8 @@ metadata/mapping_pending = false
 [node name="Exits" type="Node2D" parent="."]
 
 [node name="FrontDoor" parent="Exits" instance=ExtResource("portal")]
-position = Vector2(550.000000, 926.410835)
+script = ExtResource("exit_script")
+position = Vector2(72, 1020)
 InteractionId = "room_205:Front"
 TargetAreaId = "corridor_2"
 TargetSpawnId = "Door06"
@@ -41,13 +60,12 @@ ArrivalId = "Front"
 InteractionEnabled = true
 
 [node name="BackDoor" parent="Exits" instance=ExtResource("portal")]
-position = Vector2(1010.000000, 926.410835)
+script = ExtResource("exit_script")
+position = Vector2(4248, 1020)
 InteractionId = "room_205:Back"
-TargetAreaId = ""
-TargetSpawnId = ""
+TargetAreaId = "corridor_2"
+TargetSpawnId = "Door06"
 ArrivalId = "Back"
-InteractionEnabled = false
-metadata/mapping_pending = true
 
 [node name="Solids" type="StaticBody2D" parent="."]
 collision_layer = 1
@@ -58,15 +76,100 @@ position = Vector2(-20.000000, 540.000000)
 shape = SubResource("LeftWall")
 
 [node name="RightWall" type="CollisionShape2D" parent="Solids"]
-position = Vector2(1120.000000, 540.000000)
+position = Vector2(4340, 540)
 shape = SubResource("RightWall")
 
 [node name="Ground" type="CollisionShape2D" parent="Solids"]
-position = Vector2(550.000000, 946.410835)
+position = Vector2(2160, 1040)
 shape = SubResource("Ground")
+
+[node name="Artwork" type="Sprite2D" parent="."]
+z_index = -10
+texture_filter = 2
+scale = Vector2(1.016, 1.016)
+texture = ExtResource("artwork")
+centered = false
 
 [node name="Foreground" parent="." instance=ExtResource("room_foreground")]
 visible = true
 position = Vector2(0, 0.000000000)
 polygon = PackedVector2Array(0, 0, 938.852105730, 0, 938.852105730, 921.000000000, 0, 921.000000000)
 uv = PackedVector2Array(6828.882302500, 0, 7767.734408230, 0, 7767.734408230, 921.000000000, 6828.882302500, 921.000000000)
+
+[node name="Blackboard" parent="." instance=ExtResource("interactable")]
+position = Vector2(2140, 1020)
+script = ExtResource("board_script")
+InteractionId = "room_205:blackboard"
+Artwork = ExtResource("board_art")
+Dialogue = ExtResource("blackboard")
+
+[node name="InteractionPrompt" type="Sprite2D" parent="Blackboard"]
+visible = false
+position = Vector2(0, -145)
+scale = Vector2(0.034, 0.034)
+z_index = 22
+texture = ExtResource("prompt")
+
+[node name="Lectern" parent="." instance=ExtResource("interactable")]
+position = Vector2(735, 1020)
+script = ExtResource("board_script")
+InteractionId = "room_205:lectern"
+DisplayName = "讲台"
+Artwork = ExtResource("lectern_art")
+Dialogue = ExtResource("lecture_rules")
+
+[node name="InteractionPrompt" type="Sprite2D" parent="Lectern"]
+visible = false
+position = Vector2(0, -145)
+scale = Vector2(0.034, 0.034)
+z_index = 22
+texture = ExtResource("prompt")
+
+[node name="Piano" type="Node2D" parent="."]
+z_index = 21
+script = ExtResource("piano")
+NoteSequence = PackedInt32Array(1, 3, 5, 7)
+Arrival = ExtResource("arrival")
+Introduction = ExtResource("intro")
+AfterKeys = ExtResource("after_keys")
+
+[node name="PianoSound" type="AudioStreamPlayer" parent="Piano"]
+process_mode = 3
+volume_db = -7.0
+
+[node name="Keys" type="Node2D" parent="Piano"]
+
+[node name="Key1" type="Polygon2D" parent="Piano/Keys"]
+visible = false
+color = Color(1, 0.92, 0.64, 0.53)
+polygon = PackedVector2Array(1130, 970, 1350, 970, 1300, 1078, 1050, 1078)
+
+[node name="Key2" type="Polygon2D" parent="Piano/Keys"]
+visible = false
+color = Color(1, 0.92, 0.64, 0.53)
+polygon = PackedVector2Array(1350, 970, 1640, 970, 1620, 1078, 1300, 1078)
+
+[node name="Key3" type="Polygon2D" parent="Piano/Keys"]
+visible = false
+color = Color(1, 0.92, 0.64, 0.53)
+polygon = PackedVector2Array(1640, 970, 1900, 970, 1902, 1078, 1620, 1078)
+
+[node name="Key4" type="Polygon2D" parent="Piano/Keys"]
+visible = false
+color = Color(1, 0.92, 0.64, 0.53)
+polygon = PackedVector2Array(1900, 970, 2215, 970, 2240, 1078, 1902, 1078)
+
+[node name="Key5" type="Polygon2D" parent="Piano/Keys"]
+visible = false
+color = Color(1, 0.92, 0.64, 0.53)
+polygon = PackedVector2Array(2215, 970, 2520, 970, 2570, 1078, 2240, 1078)
+
+[node name="Key6" type="Polygon2D" parent="Piano/Keys"]
+visible = false
+color = Color(1, 0.92, 0.64, 0.53)
+polygon = PackedVector2Array(2520, 970, 2835, 970, 2895, 1078, 2570, 1078)
+
+[node name="Key7" type="Polygon2D" parent="Piano/Keys"]
+visible = false
+color = Color(1, 0.92, 0.64, 0.53)
+polygon = PackedVector2Array(2835, 970, 3185, 970, 3275, 1078, 2895, 1078)

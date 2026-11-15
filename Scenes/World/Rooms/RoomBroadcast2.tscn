@@ -22,7 +22,7 @@ size = Vector2(1180.000000, 40.000000)
 
 [node name="RoomBroadcast2" type="Node2D"]
 script = ExtResource("script")
-position = Vector2(4813.431151, 0.000000)
+position = Vector2(5758.126411, 0.000000)
 AreaId = "room_Broadcast2"
 DisplayName = ""
 FloorIndex = 2
@@ -36,7 +36,7 @@ metadata/mapping_pending = false
 position = Vector2(550.000000, 926.410835)
 InteractionId = "room_Broadcast2:Front"
 TargetAreaId = "corridor_2"
-TargetSpawnId = "Door04"
+TargetSpawnId = "Door05"
 ArrivalId = "Front"
 InteractionEnabled = true
 

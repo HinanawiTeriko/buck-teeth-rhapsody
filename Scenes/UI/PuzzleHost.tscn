@@ -5,6 +5,7 @@
 [ext_resource type="Theme" path="res://Resources/UI/PrototypeTheme.tres" id="theme"]
 
 [node name="PuzzleHost" type="Control"]
+process_mode = 3
 script = ExtResource("script")
 layout_mode = 0
 anchors_preset = 15
@@ -44,6 +45,7 @@ offset_bottom = 85.0
 theme_override_font_sizes/font_size = 38
 
 [node name="Content" type="Control" parent="Panel"]
+process_mode = 1
 offset_left = 52.0
 offset_top = 118.0
 offset_right = 1468.0
@@ -55,3 +57,10 @@ offset_top = 28.0
 offset_right = 1468.0
 offset_bottom = 90.0
 text = ""
+
+[node name="FullscreenContent" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

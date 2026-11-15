@@ -112,6 +112,7 @@ public partial class ActorActionTest : Node
     private async Task CheckMonster()
     {
         PlayerController player = GetNode<PlayerController>("Player");
+        player.DebugInvincible = false;
         MonsterController monster = GetNode<MonsterController>("Monster");
         monster.SetTarget(player);
         await Frames(3);

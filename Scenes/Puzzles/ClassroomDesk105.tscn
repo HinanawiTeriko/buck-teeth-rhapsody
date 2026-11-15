@@ -1,0 +1,164 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Puzzles/ClassroomDesk105.cs" id="script"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/主角桌子有便利贴版.png" id="desk"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/主角桌子.png" id="clean_desk"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom105/DeskNotes.tres" id="captions"]
+
+[sub_resource type="AtlasTexture" id="EmptyDesk"]
+atlas = ExtResource("clean_desk")
+region = Rect2(0, 0, 1400, 711)
+margin = Rect2(0, 0, 0, 189)
+filter_clip = true
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+bg_color = Color(1, 0.94, 0.74, 0.18)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.95, 0.8, 0.74)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="ClassroomDesk105" type="Control"]
+mouse_filter = 2
+script = ExtResource("script")
+PuzzleId = "classroom_105_desk"
+Fullscreen = true
+Captions = ExtResource("captions")
+CleanDesk = ExtResource("clean_desk")
+EmptyDesk = SubResource("EmptyDesk")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.035, 0.046, 0.066, 1)
+
+[node name="DeskFrame" type="AspectRatioContainer" parent="."]
+anchor_left = 0.08
+anchor_top = 0.02
+anchor_right = 0.92
+anchor_bottom = 0.83
+mouse_filter = 2
+ratio = 1.5555556
+
+[node name="Surface" type="Control" parent="DeskFrame"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Artwork" type="TextureRect" parent="DeskFrame/Surface"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("desk")
+expand_mode = 1
+
+[node name="Hotspots" type="Control" parent="DeskFrame/Surface"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Notes" type="Control" parent="DeskFrame/Surface/Hotspots"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Yellow" type="Button" parent="DeskFrame/Surface/Hotspots/Notes"]
+anchor_left = 0.19
+anchor_top = 0.244
+anchor_right = 0.322
+anchor_bottom = 0.46
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "黄色便签"
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="Orange" type="Button" parent="DeskFrame/Surface/Hotspots/Notes"]
+anchor_left = 0.438
+anchor_top = 0.234
+anchor_right = 0.561
+anchor_bottom = 0.437
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "橙色便签"
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="Blue" type="Button" parent="DeskFrame/Surface/Hotspots/Notes"]
+anchor_left = 0.632
+anchor_top = 0.254
+anchor_right = 0.763
+anchor_bottom = 0.475
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "蓝色便签"
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="Green" type="Button" parent="DeskFrame/Surface/Hotspots/Notes"]
+anchor_left = 0.32
+anchor_top = 0.522
+anchor_right = 0.43
+anchor_bottom = 0.694
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "绿色便签"
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="Pink" type="Button" parent="DeskFrame/Surface/Hotspots/Notes"]
+anchor_left = 0.48
+anchor_top = 0.573
+anchor_right = 0.601
+anchor_bottom = 0.763
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "粉色便签"
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="Scratches" type="Button" parent="DeskFrame/Surface/Hotspots"]
+anchor_left = 0.437
+anchor_top = 0.491
+anchor_right = 0.531
+anchor_bottom = 0.568
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "划痕"
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="SheetMusic" type="Button" parent="DeskFrame/Surface/Hotspots"]
+visible = false
+anchor_left = 0.448
+anchor_top = 0.786
+anchor_right = 0.594
+anchor_bottom = 0.941
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "抽屉里的乐谱"
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="Close" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -205.0
+offset_top = 40.0
+offset_right = -45.0
+offset_bottom = 98.0
+text = "返回（Esc）"

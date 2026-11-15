@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/UI/ItemCloseUp.cs" id="script"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Masks/mask_show_object.png" id="backdrop"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="continue"]
+[ext_resource type="Theme" path="res://Resources/UI/PrototypeTheme.tres" id="theme"]
+
+[sub_resource type="StyleBoxEmpty" id="IconStyle"]
+
+[node name="ItemCloseUp" type="Control"]
+process_mode = 3
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="MapHider" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Backdrop" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("backdrop")
+expand_mode = 1
+
+[node name="Artwork" type="TextureRect" parent="."]
+anchor_left = 0.18
+anchor_top = 0.20
+anchor_right = 0.82
+anchor_bottom = 0.72
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="."]
+anchor_left = 0.1
+anchor_top = 0.78
+anchor_right = 0.9
+anchor_bottom = 0.85
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Description" type="Label" parent="."]
+visible = false
+anchor_left = 0.1
+anchor_top = 0.835
+anchor_right = 0.9
+anchor_bottom = 0.865
+mouse_filter = 2
+theme_override_font_sizes/font_size = 23
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Continue" type="Button" parent="."]
+anchor_left = 0.5
+anchor_top = 0.9
+anchor_right = 0.5
+anchor_bottom = 0.9
+offset_left = -34.0
+offset_top = -34.0
+offset_right = 34.0
+offset_bottom = 34.0
+theme_override_styles/normal = SubResource("IconStyle")
+theme_override_styles/pressed = SubResource("IconStyle")
+theme_override_styles/hover = SubResource("IconStyle")
+theme_override_styles/focus = SubResource("IconStyle")
+theme_override_constants/icon_max_width = 56
+icon = ExtResource("continue")
+icon_alignment = 1
+expand_icon = true
+flat = true

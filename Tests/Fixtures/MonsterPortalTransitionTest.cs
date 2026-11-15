@@ -14,6 +14,7 @@ public partial class MonsterPortalTransitionTest : Node
     private async Task RunAsync()
     {
         PlayerController player = GetNode<PlayerController>("Player");
+        player.DebugInvincible = false;
         MonsterController monster = GetNode<MonsterController>("Monster");
         monster.SetTarget(player);
 

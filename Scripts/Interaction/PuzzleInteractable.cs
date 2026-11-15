@@ -13,9 +13,11 @@ public partial class PuzzleInteractable : InteractableBase
     /// <summary>解开后设置的标记，已设置则不再打开；留空不提供此层重复限制。</summary>
     [Export] public string SolvedFlag { get; set; } = "";
 
-    /// <summary>已配置场景且尚未设置解开标记时，继续检查基础交互条件。</summary>
+    protected virtual bool CanReopenSolvedPuzzle => false;
+
+    /// <summary>检查基础交互条件、场景资源和谜题是否已经解开。</summary>
     public override bool CanInteract(InteractionContext context) => base.CanInteract(context)
-        && PuzzleScene != null && !context.State.HasFlag(SolvedFlag);
+        && PuzzleScene != null && (CanReopenSolvedPuzzle || !context.State.HasFlag(SolvedFlag));
 
     /// <summary>等待宿主返回结果；主动退出、启动失败或结果 ID 不匹配均不视为解开。</summary>
     protected override async Task<bool> PerformInteractionAsync(InteractionContext context, CancellationToken cancellationToken)

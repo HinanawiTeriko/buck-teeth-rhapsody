@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/World/RoomArea.cs" id="script"]
 
@@ -7,6 +7,22 @@
 [ext_resource type="Resource" path="res://Resources/World/Room105.tres" id="definition"]
 
 [ext_resource type="PackedScene" path="res://Scenes/World/RoomForeground.tscn" id="room_foreground"]
+
+[ext_resource type="Texture2D" path="res://Arts/Images/Rooms/ClassA/教室.png" id="artwork"]
+[ext_resource type="Script" path="res://Scripts/Cutscenes/Classroom105Story.cs" id="story"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom105/SeeDesk.tres" id="see_desk"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom105/DeskClosed.tres" id="desk_closed"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom105/ReadDeskMessages.tres" id="read_desk"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom105/FindSheetMusic.tres" id="find_music"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom105/FoundSheetMusic.tres" id="found_music"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom105/ThinkOfSenior.tres" id="after_pickup"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/SFX/classroom_105_tinnitus.wav" id="tinnitus"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/SFX/classroom_105_paper_tear.wav" id="tear"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/PuzzleInteractable.tscn" id="desk"]
+[ext_resource type="Script" path="res://Scripts/Interaction/ClassroomDeskInteractable.cs" id="classroom_desk"]
+[ext_resource type="PackedScene" path="res://Scenes/Puzzles/ClassroomDesk105.tscn" id="desk_view"]
+[ext_resource type="Resource" path="res://Resources/Items/SheetMusicFragment.tres" id="sheet_music"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
 
 [sub_resource type="RectangleShape2D" id="LeftWall"]
 resource_local_to_scene = true
@@ -18,13 +34,13 @@ size = Vector2(40.000000, 1400.000000)
 
 [sub_resource type="RectangleShape2D" id="Ground"]
 resource_local_to_scene = true
-size = Vector2(1180.000000, 40.000000)
+size = Vector2(4400, 40)
 
 [node name="Room105" type="Node2D"]
 script = ExtResource("script")
-position = Vector2(8001.015801, 0.000000)
+position = Vector2(8131.015801, 0)
 AreaId = "room_105"
-DisplayName = ""
+DisplayName = "教室A"
 FloorIndex = 1
 Height = 1080.0
 Definition = ExtResource("definition")
@@ -33,7 +49,7 @@ metadata/mapping_pending = false
 [node name="Exits" type="Node2D" parent="."]
 
 [node name="FrontDoor" parent="Exits" instance=ExtResource("portal")]
-position = Vector2(550.000000, 926.410835)
+position = Vector2(420, 1015)
 InteractionId = "room_105:Front"
 TargetAreaId = "corridor_1"
 TargetSpawnId = "Door06"
@@ -58,15 +74,65 @@ position = Vector2(-20.000000, 540.000000)
 shape = SubResource("LeftWall")
 
 [node name="RightWall" type="CollisionShape2D" parent="Solids"]
-position = Vector2(1120.000000, 540.000000)
+position = Vector2(4340, 540)
 shape = SubResource("RightWall")
 
 [node name="Ground" type="CollisionShape2D" parent="Solids"]
-position = Vector2(550.000000, 946.410835)
+position = Vector2(2160, 1035)
 shape = SubResource("Ground")
+
+[node name="Artwork" type="Sprite2D" parent="."]
+z_index = -10
+texture_filter = 2
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("artwork")
+centered = false
+
+[node name="CleanDeskPatch" type="Node2D" parent="Artwork"]
+visible = false
+
+[node name="Desktop" type="Polygon2D" parent="Artwork/CleanDeskPatch"]
+texture = ExtResource("artwork")
+polygon = PackedVector2Array(869, 446, 937, 446, 940, 505, 868, 505)
+uv = PackedVector2Array(797, 446, 865, 446, 868, 505, 796, 505)
+
+[node name="DrawerEdge" type="Polygon2D" parent="Artwork/CleanDeskPatch"]
+texture = ExtResource("artwork")
+polygon = PackedVector2Array(1069, 525, 1122, 525, 1146, 585, 1083, 585)
+uv = PackedVector2Array(1149, 525, 1202, 525, 1226, 585, 1163, 585)
 
 [node name="Foreground" parent="." instance=ExtResource("room_foreground")]
 visible = true
 position = Vector2(0, 0.000035000)
 polygon = PackedVector2Array(0, 0, 938.852133776, 0, 938.852133776, 921.000000000, 0, 921.000000000)
 uv = PackedVector2Array(6828.882676343, 0, 7767.734810119, 0, 7767.734810119, 921.000000000, 6828.882676343, 921.000000000)
+
+[node name="Desk" parent="." instance=ExtResource("desk")]
+position = Vector2(1280, 1015)
+script = ExtResource("classroom_desk")
+InteractionId = "room_105:desk"
+DisplayName = "吴明视的桌子"
+RequiredFlag = "story.classroom_105.desk_approached"
+PuzzleScene = ExtResource("desk_view")
+PuzzleId = "classroom_105_desk"
+SheetMusic = ExtResource("sheet_music")
+FoundSheetMusic = ExtResource("found_music")
+AfterPickup = ExtResource("after_pickup")
+
+[node name="InteractionPrompt" type="Sprite2D" parent="Desk"]
+visible = false
+position = Vector2(0, -145)
+scale = Vector2(0.034, 0.034)
+z_index = 22
+texture = ExtResource("prompt")
+
+[node name="Story" type="Node" parent="."]
+script = ExtResource("story")
+SeeDesk = ExtResource("see_desk")
+BeforeRinging = ExtResource("desk_closed")
+ReadDeskMessages = ExtResource("read_desk")
+FindSheetMusic = ExtResource("find_music")
+TinnitusSound = ExtResource("tinnitus")
+TearSound = ExtResource("tear")
+
+[node name="Sound" type="AudioStreamPlayer" parent="Story"]

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="Dialog_music_room_05"]
+script = ExtResource("line")
+LineId = "Dialog_music_room_05"
+Speaker = "吴明视"
+Emotion = "平和"
+Text = "今天一切都有点奇怪。"
+
+[sub_resource type="Resource" id="Dialog_music_room_06"]
+script = ExtResource("line")
+LineId = "Dialog_music_room_06"
+Speaker = "吴明视"
+Emotion = "平和"
+Text = "也许是我记错上课时间了，我应该回宿舍睡觉。"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("Dialog_music_room_05"), SubResource("Dialog_music_room_06")])

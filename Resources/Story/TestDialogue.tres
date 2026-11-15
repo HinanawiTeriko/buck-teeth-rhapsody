@@ -5,17 +5,17 @@
 
 [sub_resource type="Resource" id="DialogueLine_test_1"]
 script = ExtResource("2_line")
-Speaker = "测试物体"
+Speaker = "吴明视"
 Text = "这是测试场景中的第一句对话。"
 
 [sub_resource type="Resource" id="DialogueLine_test_2"]
 script = ExtResource("2_line")
-Speaker = "测试物体"
+Speaker = "吴明视"
 Text = "按 F 可以继续；对话期间默认暂停世界。"
 
 [sub_resource type="Resource" id="DialogueLine_test_3"]
 script = ExtResource("2_line")
-Speaker = "测试物体"
+Speaker = "吴明视"
 Text = "你也可以在代码中运行时替换或追加文本。"
 
 [resource]

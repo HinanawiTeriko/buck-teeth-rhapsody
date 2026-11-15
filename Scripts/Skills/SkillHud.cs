@@ -55,7 +55,7 @@ public partial class SkillHud : Control
     private void OnTierChanged(int tier)
     {
         if (_tierLabel == null) return;
-        _tierLabel.Text = tier <= 0 ? string.Empty : $"技能 {tier}";
+        _tierLabel.Text = tier <= 0 ? string.Empty : $"聆听 {tier} 档 · 感知力";
     }
 
     public override void _ExitTree()

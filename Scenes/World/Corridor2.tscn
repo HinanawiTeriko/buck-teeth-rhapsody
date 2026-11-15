@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://Scripts/World/CorridorArea.cs" id="script"]
 
@@ -28,6 +28,10 @@
 
 [ext_resource type="Texture2D" path="res://Arts/Images/Grounds/foreground.png" id="foreground"]
 
+[ext_resource type="Resource" path="res://Resources/World/PrincipalOffice.tres" id="principal_office"]
+[ext_resource type="Script" path="res://Scripts/Interaction/PrincipalOfficeEntrance.cs" id="principal_entrance"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Hallway2F/AvoidRoom.tres" id="avoid_principal"]
+
 [sub_resource type="RectangleShape2D" id="LeftWall"]
 resource_local_to_scene = true
 size = Vector2(40.000000, 1400.000000)
@@ -47,7 +51,7 @@ DisplayName = ""
 FloorIndex = 2
 Height = 1080.0
 CorridorLength = 19196.20767494357
-Rooms = Array[ExtResource("room_type")]([ExtResource("room_WC2"), ExtResource("room_Broadcast2"), ExtResource("room_201"), ExtResource("room_202"), ExtResource("room_203"), ExtResource("room_204"), ExtResource("room_205"), ExtResource("room_206"), ExtResource("room_207")])
+Rooms = Array[ExtResource("room_type")]([ExtResource("room_WC2"), ExtResource("room_Broadcast2"), ExtResource("room_201"), ExtResource("room_202"), ExtResource("room_203"), ExtResource("room_204"), ExtResource("room_205"), ExtResource("room_206"), ExtResource("room_207"), ExtResource("principal_office")])
 
 [node name="Backdrop" type="Node2D" parent="."]
 z_index = -10
@@ -95,25 +99,27 @@ metadata/mapping_pending = false
 
 [node name="Door04" parent="Doors" instance=ExtResource("portal")]
 position = Vector2(5363.431151, 926.410835)
+script = ExtResource("principal_entrance")
+AllowsMonsterTravel = false
 InteractionId = "corridor_2:Door04"
 ArrivalId = "Door04"
-TargetAreaId = "room_Broadcast2"
+TargetAreaId = "hall"
 TargetSpawnId = "Front"
-InteractionEnabled = true
+RefusalDialogue = ExtResource("avoid_principal")
 metadata/source_pixel_x = 8800
-metadata/doorplate = "Broadcast2"
+metadata/doorplate = "校长室"
 metadata/mapping_pending = false
 
 [node name="Door05" parent="Doors" instance=ExtResource("portal")]
 position = Vector2(6308.126411, 926.410835)
 InteractionId = "corridor_2:Door05"
 ArrivalId = "Door05"
-TargetAreaId = ""
-TargetSpawnId = ""
-InteractionEnabled = false
+TargetAreaId = "room_Broadcast2"
+TargetSpawnId = "Front"
+InteractionEnabled = true
 metadata/source_pixel_x = 10350
-metadata/doorplate = ""
-metadata/mapping_pending = true
+metadata/doorplate = "Broadcast2"
+metadata/mapping_pending = false
 
 [node name="Door06" parent="Doors" instance=ExtResource("portal")]
 position = Vector2(8551.015801, 926.410835)

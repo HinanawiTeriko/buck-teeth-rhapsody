@@ -12,6 +12,9 @@ public partial class PuzzleHost : Control, IPuzzleService
 {
     private GameState _state = null!;
     private Control _content = null!;
+    private Control _fullscreenContent = null!;
+    private Control _panel = null!;
+    private Control _backdrop = null!;
     private Label _title = null!;
     private Button _back = null!;
     private IPuzzle? _current;
@@ -21,6 +24,9 @@ public partial class PuzzleHost : Control, IPuzzleService
     /// <summary>缓存预置标题、内容容器、返回按钮，并保持初始隐藏。</summary>
     public override void _Ready()
     {
+        _fullscreenContent = GetNode<Control>("FullscreenContent");
+        _panel = GetNode<Control>("Panel");
+        _backdrop = GetNode<Control>("Backdrop");
         _content = GetNode<Control>("Panel/Content");
         _title = GetNode<Label>("Panel/Title");
         _back = GetNode<Button>("Panel/Back");
@@ -43,6 +49,10 @@ public partial class PuzzleHost : Control, IPuzzleService
         using (lease)
         using (var linked = CancellationTokenSource.CreateLinkedTokenSource(_state.Lifetime, cancellationToken))
         {
+            SceneTree tree = GetTree();
+            bool wasPaused = tree.Paused;
+            bool fullscreen = false;
+            Control content = _content;
             Node? instance = null;
             IPuzzle? puzzle = null;
             var completion = new TaskCompletionSource<PuzzleResult>();
@@ -55,10 +65,17 @@ public partial class PuzzleHost : Control, IPuzzleService
                 if (instance is not Control control || instance is not IPuzzle implementation)
                     throw new InvalidOperationException("Puzzle scenes must have a Control root implementing IPuzzle.");
                 puzzle = implementation;
+                fullscreen = instance is PuzzleBase { Fullscreen: true };
+                if (fullscreen)
+                {
+                    content = _fullscreenContent;
+                    tree.Paused = true;
+                }
+                _panel.Visible = _backdrop.Visible = !fullscreen;
                 _current = puzzle;
                 // 必须先订阅，再 AddChild/Begin；谜题可能在初始化阶段立即结束。
                 puzzle.Finished += OnFinished;
-                _content.AddChild(control);
+                content.AddChild(control);
                 control.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
                 _title.Text = instance is PuzzleBase puzzleBase ? puzzleBase.DisplayName : "";
                 Show();
@@ -75,13 +92,14 @@ public partial class PuzzleHost : Control, IPuzzleService
                 }
                 _current = null;
                 Hide();
-                _back.ReleaseFocus();
+                if (_back.IsInsideTree()) _back.ReleaseFocus();
                 if (GodotObject.IsInstanceValid(instance))
                 {
                     // 先从内容容器移除，再延迟释放；宿主可以立即开始下一次会话。
-                    if (instance!.GetParent() == _content) _content.RemoveChild(instance);
+                    if (instance!.GetParent() == content) content.RemoveChild(instance);
                     instance.QueueFree();
                 }
+                if (fullscreen && GodotObject.IsInstanceValid(tree)) tree.Paused = wasPaused;
             }
         }
     }

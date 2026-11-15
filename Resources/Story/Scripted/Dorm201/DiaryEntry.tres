@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="FirstPage"]
+script = ExtResource("line")
+Text = "“2001年5月27日”\n今天和爸妈一起去看了音乐会！台上唱着歌的叔叔阿姨好耀眼啊！"
+
+[sub_resource type="Resource" id="SecondPage"]
+script = ExtResource("line")
+Text = "等我长大了，也可以成为像他们一样的人吗？\n好期待那一天！我也要像他们一样，在台上这样唱歌！”"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("FirstPage"), SubResource("SecondPage")])

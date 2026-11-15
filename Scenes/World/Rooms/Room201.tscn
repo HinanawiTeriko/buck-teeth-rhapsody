@@ -7,6 +7,19 @@
 
 [ext_resource type="PackedScene" path="res://Scenes/World/RoomForeground.tscn" id="room_foreground"]
 
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/SoyMilkPickup.tscn" id="soy_milk"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/PickupInteractable.tscn" id="pickup"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/PuzzleInteractable.tscn" id="puzzle_interactable"]
+[ext_resource type="Script" path="res://Scripts/Interaction/SuitcaseInteractable.cs" id="suitcase"]
+[ext_resource type="PackedScene" path="res://Scenes/Puzzles/SuitcaseLock.tscn" id="suitcase_lock"]
+[ext_resource type="Resource" path="res://Resources/Items/SheetMusic.tres" id="sheet_music"]
+[ext_resource type="Resource" path="res://Resources/Items/Diary.tres" id="diary"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Dorm201/DiaryEntry.tres" id="diary_text"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Dorm201/ChildhoodDream.tres" id="childhood_dream"]
+[ext_resource type="Resource" path="res://Resources/Items/Key.tres" id="key"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
+
 [sub_resource type="RectangleShape2D" id="LeftWall"]
 resource_local_to_scene = true
 size = Vector2(40, 1400)
@@ -69,3 +82,41 @@ visible = true
 position = Vector2(0, 74.999965000)
 polygon = PackedVector2Array(0, 0, 3687.128269777, 0, 3687.128269777, 921.000000000, 0, 921.000000000)
 uv = PackedVector2Array(15464.830455451, 0, 19151.958725228, 0, 19151.958725228, 921.000000000, 15464.830455451, 921.000000000)
+
+[node name="SoyMilk" parent="." instance=ExtResource("soy_milk")]
+position = Vector2(2490, 1001.4108)
+InteractionId = "room_201:soy_milk"
+
+[node name="UnderBedSheetMusic" parent="." instance=ExtResource("pickup")]
+position = Vector2(3420, 1001.4108)
+InteractionId = "room_201:under_bed_sheet_music"
+Item = ExtResource("sheet_music")
+InteractionPromptDistance = 160.0
+
+[node name="InteractionPrompt" type="Sprite2D" parent="UnderBedSheetMusic"]
+visible = false
+z_index = 21
+position = Vector2(0, -106)
+scale = Vector2(0.034, 0.034)
+texture = ExtResource("prompt")
+
+[node name="UnderBedSuitcase" parent="." instance=ExtResource("puzzle_interactable")]
+position = Vector2(3690, 1001.4108)
+script = ExtResource("suitcase")
+InteractionId = "room_201:under_bed_suitcase"
+DisplayName = "行李箱"
+InteractionPromptDistance = 160.0
+PuzzleScene = ExtResource("suitcase_lock")
+PuzzleId = "dorm_201_suitcase"
+SolvedFlag = "story.dorm_201.suitcase_solved"
+Diary = ExtResource("diary")
+DiaryText = ExtResource("diary_text")
+ChildhoodDream = ExtResource("childhood_dream")
+Key = ExtResource("key")
+
+[node name="InteractionPrompt" type="Sprite2D" parent="UnderBedSuitcase"]
+visible = false
+z_index = 21
+position = Vector2(0, -106)
+scale = Vector2(0.034, 0.034)
+texture = ExtResource("prompt")

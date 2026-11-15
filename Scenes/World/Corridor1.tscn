@@ -14,6 +14,10 @@
 [ext_resource type="Resource" path="res://Resources/World/RoomWC1.tres" id="room_WC1"]
 [ext_resource type="Script" uid="uid://6ed18xtd4nq8" path="res://Scripts/World/CorridorArea.cs" id="script"]
 
+[ext_resource type="Script" path="res://Scripts/World/CorridorPassageBlock.cs" id="passage"]
+[ext_resource type="Script" path="res://Scripts/Interaction/DialogueOnlyPortal.cs" id="look_only"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Hallway1F/Classroom106.tres" id="classroom_106"]
+
 [sub_resource type="RectangleShape2D" id="LeftWall"]
 resource_local_to_scene = true
 size = Vector2(40, 1400)
@@ -25,6 +29,9 @@ size = Vector2(40, 1400)
 [sub_resource type="RectangleShape2D" id="Ground"]
 resource_local_to_scene = true
 size = Vector2(19276.207, 40)
+
+[sub_resource type="RectangleShape2D" id="PassageWall"]
+size = Vector2(40, 1400)
 
 [node name="Corridor1" type="Node2D" unique_id=73058267]
 script = ExtResource("script")
@@ -78,6 +85,9 @@ metadata/doorplate = ""
 metadata/mapping_pending = true
 
 [node name="Door04" parent="Doors" unique_id=167025536 instance=ExtResource("portal")]
+script = ExtResource("look_only")
+AllowsMonsterTravel = false
+Dialogue = ExtResource("classroom_106")
 position = Vector2(5363.431, 926.4108)
 TargetAreaId = "room_106"
 TargetSpawnId = "Front"
@@ -203,3 +213,25 @@ texture_filter = 2
 scale = Vector2(1.1716435, 1.1726384)
 texture = ExtResource("foreground")
 centered = false
+
+[node name="RightPassage" type="Node2D" parent="."]
+position = Vector2(10266, 0)
+script = ExtResource("passage")
+OpenFlag = "story.floor_1.right_open"
+
+[node name="Wall" type="StaticBody2D" parent="RightPassage"]
+position = Vector2(20, 540)
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightPassage/Wall"]
+shape = SubResource("PassageWall")
+
+[node name="Overlay" type="CanvasLayer" parent="RightPassage"]
+layer = 7
+visible = false
+
+[node name="Blackout" type="ColorRect" parent="RightPassage/Overlay"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)

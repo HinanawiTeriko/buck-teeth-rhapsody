@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Tests/Fixtures/Room201PickupTest.cs" id="test"]
+[ext_resource type="PackedScene" path="res://Tests/MonsterDialogueTest.tscn" id="playable_test"]
+
+[node name="Room201PickupTest" type="Node"]
+script = ExtResource("test")
+
+[node name="Playable" parent="." instance=ExtResource("playable_test")]

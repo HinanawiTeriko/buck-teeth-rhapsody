@@ -5,7 +5,7 @@ namespace Nago.Skills;
 
 /// <summary>
 /// 技能运行时状态机。
-/// 控制器只发布蒙版、怪物索敌和三档锁定请求，不直接依赖 VisibilityMask 或 Monster 类型，
+/// 控制器只发布蒙版和怪物索敌请求，不直接依赖 VisibilityMask 或 Monster 类型，
 /// 因此可以由 GameRoot 在集成时接入现有服务或未来替换实现。
 /// </summary>
 public partial class SkillController : Node
@@ -20,8 +20,6 @@ public partial class SkillController : Node
     [Signal] public delegate void MaskProfileRequestedEventHandler(string profileId);
     /// <summary>请求外部怪物系统调整索敌倍率；关闭技能时恢复为 1。</summary>
     [Signal] public delegate void MonsterDetectionMultiplierRequestedEventHandler(float multiplier);
-    /// <summary>三档延迟后请求外部怪物系统执行强制锁定或传送。</summary>
-    [Signal] public delegate void MonsterCaptureRequestedEventHandler(bool useMonsterMaxDetectionDistance, bool forceLock);
     /// <summary>二档线索扩展点；当前不发送具体线索，只通知外部系统当前已进入二档。</summary>
     [Signal] public delegate void PuzzleHintRequestedEventHandler(int tier);
 
@@ -42,8 +40,6 @@ public partial class SkillController : Node
     public float MaxEnergy => Profile?.MaxEnergy ?? 100;
 
     private GameState? _state;
-    private SceneTreeTimer? _tierThreeTimer;
-    private bool _tierThreeRequestSent;
     private bool _isApplyingEffects;
 
     /// <summary>把技能接入已有 GameState；不会改变 GameState 的输入模式枚举。</summary>
@@ -61,13 +57,8 @@ public partial class SkillController : Node
 
     public override void _Process(double delta)
     {
-        if (Profile == null) return;
+        if (Profile == null || !IsActive || (_state != null && !_state.CanExplore)) return;
         float seconds = Mathf.Max(0, (float)delta);
-        if (!IsActive)
-        {
-            SetEnergy(Energy + Profile.EnergyRegenPerSecond * seconds);
-            return;
-        }
 
         ActiveSeconds += seconds;
         SetEnergy(Energy - Profile.EnergyDrainPerSecond * seconds);
@@ -97,6 +88,7 @@ public partial class SkillController : Node
     {
         if (amount <= 0 || Energy < amount) return false;
         SetEnergy(Energy - amount);
+        if (Energy <= 0) SetActive(false);
         return true;
     }
 
@@ -107,7 +99,20 @@ public partial class SkillController : Node
         SetEnergy(Energy + amount);
     }
 
-    /// <summary>外部调用的显式开关；关闭时会取消三档延迟并恢复默认效果。</summary>
+    internal readonly record struct Checkpoint(float Energy, bool IsActive, double ActiveSeconds);
+
+    internal Checkpoint CaptureCheckpoint() => new(Energy, IsActive, ActiveSeconds);
+
+    internal void RestoreCheckpoint(Checkpoint checkpoint)
+    {
+        SetEnergy(checkpoint.Energy);
+        SetActive(checkpoint.IsActive);
+        if (!IsActive) return;
+        ActiveSeconds = checkpoint.ActiveSeconds;
+        SetTier(ResolveTier(ActiveSeconds));
+    }
+
+    /// <summary>外部调用的显式开关；关闭时恢复默认效果。</summary>
     public void SetActive(bool active)
     {
         Profile ??= new SkillProfile();
@@ -119,13 +124,11 @@ public partial class SkillController : Node
         if (active)
         {
             ActiveSeconds = 0;
-            _tierThreeRequestSent = false;
             SetTier(SkillTier.One);
         }
         else
         {
             ActiveSeconds = 0;
-            CancelTierThreeTimer();
             SetTier(SkillTier.Inactive);
             RequestMask(Profile!.DefaultMaskProfileId);
             RequestMonsterDetectionMultiplier(1);
@@ -150,7 +153,6 @@ public partial class SkillController : Node
     private SkillTier ResolveTier(double seconds)
     {
         if (Profile == null) return SkillTier.Inactive;
-        if (seconds >= Profile.TierThreeAfterSeconds) return SkillTier.Three;
         if (seconds >= Profile.TierTwoAfterSeconds) return SkillTier.Two;
         return SkillTier.One;
     }
@@ -159,30 +161,14 @@ public partial class SkillController : Node
     {
         if (Tier == tier) return;
         Tier = tier;
-        EmitSignal(SignalName.TierChanged, (int)Tier);
-        switch (tier)
+        if (tier != SkillTier.Inactive)
         {
-            case SkillTier.Inactive:
-                CancelTierThreeTimer();
-                break;
-            case SkillTier.One:
-                CancelTierThreeTimer();
-                RequestMask(Profile!.TierOneMaskProfileId);
-                RequestMonsterDetectionMultiplier(1);
-                break;
-            case SkillTier.Two:
-                CancelTierThreeTimer();
-                // 线索逻辑暂不实现，只发出扩展点通知。
-                EmitSignal(SignalName.PuzzleHintRequested, (int)SkillTier.Two);
-                RequestMask(Profile!.TierOneMaskProfileId);
-                RequestMonsterDetectionMultiplier(Profile.TierTwoMonsterDetectionMultiplier);
-                break;
-            case SkillTier.Three:
-                RequestMask(Profile!.TierThreeMaskProfileId);
-                RequestMonsterDetectionMultiplier(Profile.TierTwoMonsterDetectionMultiplier);
-                StartTierThreeTimer();
-                break;
+            RequestMask(Profile!.TierOneMaskProfileId);
+            RequestMonsterDetectionMultiplier(tier == SkillTier.Two ? Profile.TierTwoMonsterDetectionMultiplier : 1);
         }
+        EmitSignal(SignalName.TierChanged, (int)Tier);
+        if (tier == SkillTier.Two)
+            EmitSignal(SignalName.PuzzleHintRequested, (int)tier);
     }
 
     private void SetEnergy(float value)
@@ -208,34 +194,5 @@ public partial class SkillController : Node
         _isApplyingEffects = true;
         try { EmitSignal(SignalName.MonsterDetectionMultiplierRequested, Mathf.Max(0.1f, multiplier)); }
         finally { _isApplyingEffects = false; }
-    }
-
-    private void StartTierThreeTimer()
-    {
-        if (Profile == null || _tierThreeRequestSent || _tierThreeTimer != null) return;
-        _tierThreeTimer = GetTree().CreateTimer(Profile.TierThreeMonsterDelaySeconds);
-        _tierThreeTimer.Timeout += OnTierThreeTimerTimeout;
-    }
-
-    private void OnTierThreeTimerTimeout()
-    {
-        SceneTreeTimer? timer = _tierThreeTimer;
-        if (timer != null) timer.Timeout -= OnTierThreeTimerTimeout;
-        _tierThreeTimer = null;
-        if (!IsActive || Tier != SkillTier.Three || _tierThreeRequestSent) return;
-        _tierThreeRequestSent = true;
-        EmitSignal(SignalName.MonsterCaptureRequested, Profile!.TierThreeUsesMonsterMaxDetectionDistance, true);
-    }
-
-    private void CancelTierThreeTimer()
-    {
-        if (_tierThreeTimer == null) return;
-        _tierThreeTimer.Timeout -= OnTierThreeTimerTimeout;
-        _tierThreeTimer = null;
-    }
-
-    public override void _ExitTree()
-    {
-        CancelTierThreeTimer();
     }
 }

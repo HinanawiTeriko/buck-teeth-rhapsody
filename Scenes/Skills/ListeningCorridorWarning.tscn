@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skills/ListeningCorridorWarning.cs" id="script"]
+[ext_resource type="Resource" path="res://Resources/Story/ListeningCorridorWarning.tres" id="dialogue"]
+
+[node name="ListeningCorridorWarning" type="Node"]
+script = ExtResource("script")
+Dialogue = ExtResource("dialogue")

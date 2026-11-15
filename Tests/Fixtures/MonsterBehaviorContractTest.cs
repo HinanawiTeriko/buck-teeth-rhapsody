@@ -25,7 +25,9 @@ public partial class MonsterBehaviorContractTest : Node
             // 保持同点追击断言，死亡由独立夹具验证。
             game.Death.ProcessMode = ProcessModeEnum.Disabled;
             MonsterController monster = GetNode<MonsterController>("Game/World/Monsters/MainMonster");
+            monster.RestartPatrolAtSpawn();
             PlayerController player = game.World.Player;
+            player.DebugInvincible = false;
             CorridorArea corridor1 = (CorridorArea)game.World.Areas["corridor_1"];
             PortalInteractable stairs = corridor1.GetNode<PortalInteractable>("Exits/StairsLeft");
 

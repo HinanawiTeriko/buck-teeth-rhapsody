@@ -70,6 +70,24 @@ public partial class IntegrationRunner : Node
             await Capture("room_201_initial");
             await SyncPresentedFrame();
             CheckExplorationPresentation();
+            Assert(_game.World.Player.FacingRight && !_game.World.Player.Sprite.FlipH,
+                "The authored right-facing sprite starts without horizontal flipping.");
+            await CheckFirstFloorPassage();
+            if (OS.GetCmdlineUserArgs().Contains("--first-floor-only"))
+            {
+                _finished = true;
+                GD.Print("FIRST FLOOR PASSAGE PASSED");
+                GetTree().Quit();
+                return;
+            }
+            await CheckClassroomDesk();
+            if (OS.GetCmdlineUserArgs().Contains("--classroom-105-only"))
+            {
+                _finished = true;
+                GD.Print("CLASSROOM 105 AND STAIR BOUNDARY PASSED");
+                GetTree().Quit();
+                return;
+            }
             await CheckWorldAndAllExits();
             CheckCameraCoverage();
             await CheckDorm201();
@@ -96,10 +114,11 @@ public partial class IntegrationRunner : Node
             await CheckMovementAndInput();
             await CheckEditablePortal();
             await CheckDialogueAndInventory();
+            await CheckListeningPerceptionAsync();
             await CheckPuzzleLifecycle();
             await CheckCutsceneLifecycle();
             _finished = true;
-            GD.Print($"INTEGRATION PASSED: {_assertions} assertions; 2 floors, 17 room scenes; connected portals, artwork, visibility mask and extension lifecycles.");
+            GD.Print($"INTEGRATION PASSED: {_assertions} assertions; 2 floors, 18 room scenes; connected portals, artwork, visibility mask and extension lifecycles.");
             GetTree().Quit();
         }
         catch (Exception exception)
@@ -115,33 +134,231 @@ public partial class IntegrationRunner : Node
         }
     }
 
+    private async Task CheckFirstFloorPassage()
+    {
+        Assert(await _game.World.TravelAsync("corridor_2", "StairsLeft"), "Start above the first floor.");
+        var upstairs = _game.World.CurrentArea.GetNode<PortalInteractable>("Exits/StairsLeft");
+        await upstairs.InteractAsync(_game.Context, CancellationToken.None);
+        var corridor = (CorridorArea)_game.World.CurrentArea;
+        Assert(corridor.AreaId == "corridor_1", "Descending the stairs leads to the first-floor corridor.");
+        var passage = corridor.RightPassage!;
+        var overlay = passage.GetNode<CanvasLayer>("Overlay");
+        Assert(overlay.Visible && !corridor.GetNode<PortalInteractable>("Doors/Door07").CanInteract(_game.Context),
+            "The first-floor blackout is visible and doors beyond it cannot be used.");
+        await Capture("floor_1_right_block");
+        if (DisplayServer.GetName() != "headless")
+        {
+            await SyncPresentedFrame();
+            using Image frame = GetViewport().GetTexture().GetImage();
+            Color right = frame.GetPixel(frame.GetWidth() * 9 / 10, frame.GetHeight() / 2);
+            Assert(right.R < .01f && right.G < .01f && right.B < .01f, "The corridor to the right renders pure black.");
+        }
+
+        var player = _game.World.Player;
+        float startX = player.GlobalPosition.X;
+        Assert(passage.GlobalPosition.X > startX + 400,
+            "The cutoff is authored at the right edge of the staircase art, beyond its arrival point.");
+        Input.ActionPress("move_right");
+        await Frames(105);
+        Input.ActionRelease("move_right");
+        float blockedX = player.GlobalPosition.X;
+        var collider = player.GetNode<CollisionShape2D>("CollisionShape2D");
+        float bodyRight = collider.ToGlobal(new Vector2(collider.Shape.GetRect().End.X, 0)).X;
+        Assert(Mathf.Abs(bodyRight - passage.GlobalPosition.X) < 12,
+            $"The player's collision edge ({bodyRight}) stops at the staircase edge ({passage.GlobalPosition.X}).");
+        Input.ActionPress("move_left");
+        await Frames(24);
+        Input.ActionRelease("move_left");
+        Assert(player.GlobalPosition.X < blockedX - 40, "The player can walk left after reaching the boundary.");
+
+        var classroom = corridor.GetNode<DialogueOnlyPortal>("Doors/Door04");
+        player.WarpTo(classroom.InteractionPosition);
+        await WaitUntil(() => _game.Interactions.Focused == classroom);
+        Assert(classroom.GetNode<Sprite2D>("InteractionPrompt").IsVisibleInTree(), "Classroom 106 retains its F prompt.");
+        PressInteraction();
+        await WaitUntil(() => _game.Dialogue.IsActive);
+        var text = _game.Dialogue.GetNode<RichTextLabel>("DialogueBox/Panel/Margin/Lines/Text");
+        Assert(text.Text == "这是学姐的教室。" && _game.World.CurrentArea == corridor,
+            "F at 106 plays the authored line without entering the classroom.");
+        _game.Dialogue.Advance();
+        await WaitUntil(() => !_game.Interactions.IsExecuting);
+        Assert(_game.World.CurrentArea == corridor && _game.State.CanExplore, "Closing the line returns to corridor exploration.");
+
+        // 后续遍历验证原型地图的完整门连接，因此仅在测试内推进开放标记。
+        _game.State.SetFlag(passage.OpenFlag);
+        await Frames(2);
+        Assert(!overlay.Visible && corridor.GetNode<PortalInteractable>("Doors/Door07").CanInteract(_game.Context),
+            "The later story flag removes the blackout and enables the right-side doors.");
+        await _game.World.TravelAsync("room_201", "Initial");
+    }
+
+    private async Task CheckClassroomDesk()
+    {
+        Assert(await _game.World.TravelAsync("corridor_1", "Door06"), "Reach classroom 105 from the corridor.");
+        var door = _game.World.CurrentArea.GetNode<PortalInteractable>("Doors/Door06");
+        await WaitUntil(() => _game.Interactions.Focused == door);
+        PressInteraction();
+        await WaitUntil(() => _game.World.CurrentArea.AreaId == "room_105" && _game.Dialogue.IsActive);
+        var text = _game.Dialogue.GetNode<RichTextLabel>("DialogueBox/Panel/Margin/Lines/Text");
+        var player = _game.World.Player;
+        float arrivalX = player.GlobalPosition.X;
+        Assert(text.Text == "——！" && _game.State.Mode == GameplayMode.Cutscene, "Entering 105 opens Wu's first reaction.");
+        _game.Dialogue.Advance();
+        Assert(text.Text == "我的桌子……", "The second line identifies the desk.");
+        _game.Dialogue.Advance();
+        await WaitUntil(() => player.GlobalPosition.X > arrivalX + 50);
+        Assert(_game.State.Mode == GameplayMode.Cutscene && player.Sprite.Animation == player.WalkAnimation
+            && player.FacingRight && player.Sprite.FlipH,
+            "The cutscene uses the same right-facing walk animation as normal movement.");
+        await Capture("105-walk-to-desk");
+        await WaitUntil(() => _game.Puzzles.HasActivePuzzle);
+        var desk = _game.World.CurrentArea.GetNode<PuzzleInteractable>("Desk");
+        Assert(player.GlobalPosition.IsEqualApprox(desk.GlobalPosition) && GetTree().Paused,
+            "Arriving at the desk automatically opens the paused CG.");
+        var view = _game.Puzzles.GetNode<Control>("FullscreenContent/ClassroomDesk105");
+        var hotspots = view.GetNode<Control>("DeskFrame/Surface/Hotspots");
+        Assert(!hotspots.GetNode<Button>("SheetMusic").Visible, "The score cannot be taken during the first close-up.");
+        await Frames(2);
+        await Capture("105-desk");
+
+        (string name, string line)[] captions =
+        [
+            ("Yellow", "你每天照镜子不恶心吗"),
+            ("Orange", "你一张嘴，谁还乐意听你唱歌"),
+            ("Blue", "你学姐在她教室给你留了“大惊喜”哦。"),
+            ("Green", "每天都会有新的便签，你撕不完的"),
+            ("Pink", "你那学姐帮了你那么多，怎么毕业了还不带你走啊"),
+            ("Scratches", "（划痕有深有浅，最明显的四道长短不一。）"),
+        ];
+        foreach (var (name, line) in captions)
+        {
+            Click(hotspots.GetNode<Button>(name == "Scratches" ? name : $"Notes/{name}"));
+            await WaitUntil(() => _game.Dialogue.IsActive && text.Text == line);
+            Assert(_game.Puzzles.HasActivePuzzle && GetTree().Paused, $"{name} keeps the desk open while changing the caption.");
+            if (name == "Blue")
+            {
+                text.VisibleCharacters = -1;
+                await Capture("105-desk-blue-note");
+            }
+        }
+
+        Click(view.GetNode<Button>("Close"));
+        await WaitUntil(() => _game.State.Mode == GameplayMode.Cutscene && _game.Dialogue.IsActive);
+        Assert(!_game.Puzzles.HasActivePuzzle && text.Text == "……", "Closing the desk starts Wu's reaction in the room.");
+        var room = _game.World.CurrentArea;
+        var story = room.GetNode<Classroom105Story>("Story");
+        var sound = story.GetNode<AudioStreamPlayer>("Sound");
+        var cleanDesk = room.GetNode<Node2D>("Artwork/CleanDeskPatch");
+        Assert(!cleanDesk.Visible, "The room retains the notes until Wu tears them off.");
+        _game.Dialogue.Advance();
+        await WaitUntil(() => sound.Playing && sound.Stream == story.TinnitusSound && _game.Dialogue.IsActive);
+        await ReadLinesAsync("（谩骂，侮辱，……无休无尽。）", "（这么久了，也该习惯了吧。）", "……", "（……怎么可能习惯。）");
+        await WaitUntil(() => sound.Playing && sound.Stream == story.TearSound);
+        Assert(!cleanDesk.Visible, "The rip starts before the background changes.");
+        await WaitUntil(() => cleanDesk.Visible);
+        Assert(_game.State.HasFlag(Classroom105Story.NotesRemovedFlag), "The art switches after the tear and records the change.");
+        await ReadLinesAsync("……算了。来教室不是为了看这些的。", "乐谱呢……");
+        await WaitUntil(() => _game.State.CanExplore && !_game.Dialogue.IsActive);
+        await Capture("105-notes-removed");
+        Assert(_game.State.HasFlag(Classroom105Story.DeskApproachedFlag), "The introduction is completed once per session.");
+        var (reopened, reopenedHotspots) = await ReopenDeskAsync();
+        Assert(!reopenedHotspots.GetNode<Control>("Notes").Visible && reopenedHotspots.GetNode<Button>("SheetMusic").Visible,
+            "The clean CG exposes the drawer hotspot and removes the notes.");
+        Assert(reopened.GetNode<TextureRect>("DeskFrame/Surface/Artwork").Texture.ResourcePath.EndsWith("主角桌子.png"),
+            "Reopening the desk uses the note-free CG.");
+        await Capture("105-clean-desk-with-sheet");
+        using var escape = new InputEventKey { PhysicalKeycode = Key.Escape, Pressed = true };
+        using var releaseEscape = new InputEventKey { PhysicalKeycode = Key.Escape };
+        GetViewport().PushInput(escape);
+        GetViewport().PushInput(releaseEscape);
+        await WaitUntil(() => _game.State.CanExplore && !_game.Interactions.IsExecuting);
+        Assert(cleanDesk.Visible && !_game.Dialogue.IsActive, "Closing again does not replay the reaction.");
+
+        string itemId = ((ClassroomDeskInteractable)desk).SheetMusic.ItemId;
+        int quantity = _game.Inventory.GetQuantity(itemId);
+        (_, reopenedHotspots) = await ReopenDeskAsync();
+        Click(reopenedHotspots.GetNode<Button>("SheetMusic"));
+        await WaitUntil(() => _game.ItemCloseUp.Visible);
+        Assert(!_game.Puzzles.HasActivePuzzle && _game.Inventory.GetQuantity(itemId) == quantity + 1
+            && _game.State.HasFlag(ClassroomDeskInteractable.SheetMusicTakenFlag), "Clicking the sheet collects it and opens the pickup close-up.");
+        await WaitUntil(() => _game.Dialogue.IsActive && text.Text == "在这里。");
+        text.VisibleCharacters = -1;
+        await Capture("105-sheet-pickup");
+        await ReadLinesAsync("在这里。");
+        await WaitUntil(() => !_game.ItemCloseUp.Visible);
+        await ReadLinesAsync("……", "（学姐……）", "……还是很在意啊。", "学姐的…惊喜，会是什么啊。");
+        await WaitUntil(() => _game.State.CanExplore && !_game.Interactions.IsExecuting);
+        var (emptyDesk, emptyHotspots) = await ReopenDeskAsync();
+        Assert(!emptyHotspots.GetNode<Button>("SheetMusic").Visible && emptyHotspots.GetNode<Button>("Scratches").Visible,
+            "The drawer is empty after pickup and the scratch clue remains available.");
+        await Capture("105-desk-after-pickup");
+        Click(emptyDesk.GetNode<Button>("Close"));
+        await WaitUntil(() => _game.State.CanExplore && !_game.Interactions.IsExecuting);
+        Assert(_game.Inventory.GetQuantity(itemId) == quantity + 1, "Reopening does not grant another copy of the score.");
+        await _game.World.TravelAsync("corridor_1", "Door06");
+        await _game.World.TravelAsync("room_105", "Front");
+        await Frames(3);
+        Assert(cleanDesk.IsVisibleInTree() && !_game.Dialogue.IsActive, "Returning to 105 keeps the notes removed and the scene finished.");
+        await _game.World.TravelAsync("room_201", "Initial");
+
+        async Task ReadLinesAsync(params string[] lines)
+        {
+            foreach (string line in lines)
+            {
+                await WaitUntil(() => _game.Dialogue.IsActive && text.Text == line);
+                _game.Dialogue.Advance();
+            }
+        }
+
+        async Task<(Control View, Control Hotspots)> ReopenDeskAsync()
+        {
+            await WaitUntil(() => _game.Interactions.Focused == desk);
+            PressInteraction();
+            await WaitUntil(() => _game.Puzzles.HasActivePuzzle);
+            Assert(!_game.Dialogue.IsActive, "Reopening the desk goes straight to the CG.");
+            var deskView = _game.Puzzles.GetNode<Control>("FullscreenContent/ClassroomDesk105");
+            await Frames(2);
+            return (deskView, deskView.GetNode<Control>("DeskFrame/Surface/Hotspots"));
+        }
+    }
+
     /// <summary>检查预置区域与资源，并实际遍历每一条已经启用的有向入口。</summary>
     private async Task CheckWorldAndAllExits()
     {
-        Assert(_game.World.Areas.Count == 19, "Exactly two corridors and seventeen room scenes are authored.");
+        Assert(_game.World.Areas.Count == 20, "Exactly two corridors and eighteen room scenes are authored.");
         Assert(_game.World.CurrentArea.AreaId == "room_201", "Initial area is dorm 201.");
         Assert(_game.World.CurrentArea.TryGetSpawn("Initial", out Vector2 initial)
             && _game.World.Player.GlobalPosition.IsEqualApprox(initial), "Player starts at the dorm's authored spawn marker.");
         Assert(_game.State.CanExplore, "Initial input mode is exploration.");
         var player = _game.World.Player;
-        Assert(player.FacingRight && !player.Sprite.FlipH, "The authored right-facing sprite starts without horizontal flipping.");
         Assert(!player.HasNode("Visual") && !player.HasNode("AnimationPlayer"), "Player no longer depends on the removed placeholder nodes.");
         Assert(player.Sprite.SpriteFrames.HasAnimation(player.WalkAnimation), "The configured walking sequence exists.");
         Assert(IsPlayerIdle(), "The player starts with a visible idle pose.");
         Assert(player.Sprite.SpriteFrames.GetFrameCount(player.WalkAnimation) == 30, "All thirty authored walking frames are available.");
         AssertClose((float)player.Sprite.SpriteFrames.GetAnimationSpeed(player.WalkAnimation), 30, "The authored 30 FPS playback speed is preserved.");
         Assert(player.Sprite.SpriteFrames.GetAnimationLoopMode(player.WalkAnimation) == SpriteFrames.LoopMode.Linear, "The authored walking sequence loops.");
-        for (int i = 0; i < player.Sprite.SpriteFrames.GetFrameCount(player.WalkAnimation); i++)
+        SpriteFrames frames = player.Sprite.SpriteFrames;
+        foreach (StringName animation in new[] { player.IdleAnimation, player.WalkAnimation, player.RunAnimation, player.SpecialIdleAnimation })
         {
-            AtlasTexture frame = (AtlasTexture)player.Sprite.SpriteFrames.GetFrameTexture(player.WalkAnimation, i);
-            Assert(frame.Region.Position.X >= 0 && frame.Region.End.X <= frame.Atlas.GetWidth()
-                && frame.Region.Position.Y >= 0 && frame.Region.End.Y <= frame.Atlas.GetHeight(),
-                "Every walking frame lies inside the actual imported texture.");
+            int count = frames.GetFrameCount(animation);
+            Assert(count > 0, $"Player animation {animation} has authored frames.");
+            for (int i = 0; i < count; i++)
+            {
+                Texture2D frame = frames.GetFrameTexture(animation, i);
+                Assert(frame != null && frame.GetWidth() > 0 && frame.GetHeight() > 0,
+                    $"Player animation {animation} frame {i + 1} loads as a valid texture.");
+            }
         }
 
         foreach (WorldAreaBase area in _game.World.Areas.Values)
         {
-            Assert(area.GetInteractables().All(i => i is PortalInteractable), "Playable world has only navigation interactions.");
+            Assert(area.GetInteractables().All(i => i is PortalInteractable
+                || (area.AreaId == "room_201" && i is
+                    (PickupInteractable { Item.ItemId: "item.soy_milk" or "item.sheet_music" } or SuitcaseInteractable))
+                || (area.AreaId == "room_105" && i is PuzzleInteractable)
+                || (area.AreaId == "room_205" && i is CloseUpDialogueInteractable)
+                || (area.AreaId == "hall" && i is PrincipalComputerInteractable or PrincipalDevice)),
+                "The map contains its authored portals and room interactions.");
             if (area is RoomArea room)
             {
                 RoomDefinition definition = room.Definition!;
@@ -162,9 +379,9 @@ public partial class IntegrationRunner : Node
         }
 
         var edges = _game.World.Areas.Values.SelectMany(area => area.GetInteractables()
-            .Cast<PortalInteractable>().Where(portal => portal.InteractionEnabled).Select(portal => (Area:area,Portal:portal))).ToList();
+            .OfType<PortalInteractable>().Where(portal => portal.InteractionEnabled && portal.AllowsMonsterTravel).Select(portal => (Area:area,Portal:portal))).ToList();
         // 未确认关系的门保留碰撞但禁用，不能把它们当作已接通的边来测试。
-        Assert(edges.Count == 34, "Confirmed doorplates and the central stair pair are connected; pending door relationships remain unbound.");
+        Assert(edges.Count == 34, "Confirmed traversable doors include both music room exits and the central staircase.");
         foreach (var (source, portal) in edges)
         {
             string entry = source is RoomArea ? "Front" : "Initial";
@@ -174,6 +391,7 @@ public partial class IntegrationRunner : Node
             // 重叠检测需要经过物理帧，不能刚传送到门口就读取 OverlapsBody 结果。
             await Frames(3);
             Assert(_game.Interactions.Focused == portal, $"Near {portal.InteractionId} selects its interaction.");
+            Assert(portal.GetNode<Sprite2D>("InteractionPrompt").IsVisibleInTree(), $"{portal.InteractionId} shows F in range.");
             float coordinate = _game.World.Location.HorizontalCoordinate;
             await portal.InteractAsync(_game.Context, CancellationToken.None);
             await Frames(3);
@@ -223,7 +441,7 @@ public partial class IntegrationRunner : Node
         AssertClose(insideDoor.Position.X, 290 * 1.2f, "Front interaction aligns with the door painted near source X=290.");
         AssertClose(dorm.ToFloorCoordinate(insideDoor.GlobalPosition.X), corridor.ToFloorCoordinate(outsideDoor.GlobalPosition.X),
             "The interior front door and corridor door share one floor coordinate.");
-        Assert(dorm.GetInteractables().Count() == 1 && !dorm.HasNode("Exits/BackDoor") && !dorm.TryGetSpawn("Back", out _),
+        Assert(dorm.GetInteractables().OfType<PortalInteractable>().Count() == 1 && !dorm.HasNode("Exits/BackDoor") && !dorm.TryGetSpawn("Back", out _),
             "Dorm 201 has one front door and no back door or back arrival point.");
         Assert((dorm.Definition!.CorridorStart + dorm.Width - corridor.Width) / dorm.Width > 0.5f,
             "Most of dorm 201 lies beyond the corridor's right edge.");
@@ -470,7 +688,7 @@ public partial class IntegrationRunner : Node
         await _game.World.TravelAsync("room_201", "Front");
         await Frames(3);
         CheckCameraCoverage();
-        GD.Print("Verified 17 fixed room foregrounds, real-door alignment, floor offsets, negative origins and multiple texture periods.");
+        GD.Print("Verified 18 fixed room foregrounds, real-door alignment, floor offsets, negative origins and multiple texture periods.");
     }
 
     /// <summary>在两个相差整条走廊长度的位置读取真实渲染；隔离前景后，两张画面应一致。</summary>
@@ -730,11 +948,40 @@ public partial class IntegrationRunner : Node
     private async Task CheckDialogueAndInventory()
     {
         await _game.World.TravelAsync("corridor_1", "Initial");
-        var data = new DialogueData { Lines = [new DialogueLine { Speaker="test", Text="first" },new DialogueLine { Text="second" }] };
+        var data = new DialogueData
+        {
+            Lines = [new DialogueLine { Speaker = "test", Text = "逐字显示第一句，按键后显示完整内容。" }, new DialogueLine { Text = "second" }],
+        };
         Task<bool> dialogue = _game.Dialogue.ShowAsync(data);
         Assert(_game.State.Mode == GameplayMode.Dialogue && _game.Dialogue.Visible, "Dialogue uses its preauthored panel and acquires input.");
-        _game.Dialogue.Advance();
-        Assert(!dialogue.IsCompleted, "A multi-line dialogue waits for all lines.");
+        var text = _game.Dialogue.GetNode<RichTextLabel>("DialogueBox/Panel/Margin/Lines/Text");
+        Assert(GetTree().Paused && text.VisibleCharacters == 0, "A new line starts with its text hidden.");
+        await ToSignal(GetTree().CreateTimer(0.1), SceneTreeTimer.SignalName.Timeout);
+        Assert(text.VisibleCharacters > 0 && text.VisibleCharacters < text.GetTotalCharacterCount(),
+            "Dialogue reveals part of the line while the scene is paused.");
+        PressInteraction();
+        Input.FlushBufferedEvents();
+        Assert(_game.Dialogue.CurrentLineIndex == 0 && text.VisibleCharacters == -1,
+            "Pressing F while typing reveals the rest of the current line.");
+        TextureRect backdrop = _game.Dialogue.GetNode<TextureRect>("DialogueBox/Backdrop");
+        Texture2D? original = _game.Dialogue.BackgroundTexture;
+        Assert(backdrop.Texture?.ResourcePath == "res://Arts/Images/UI/dialog_box.png",
+            "The HUD uses the original light dialogue background by default.");
+        Texture2D deeper = GD.Load<Texture2D>("res://Arts/Images/UI/dialog_box_deeper.png");
+        _game.Dialogue.BackgroundTexture = deeper;
+        Assert(backdrop.Texture == deeper, "The dialogue background can be changed during playback.");
+        await Capture("dialogue_asset");
+        _game.Dialogue.BackgroundTexture = null;
+        Assert(backdrop.Texture?.ResourcePath == "res://Arts/Images/UI/dialog_box.png"
+            && _game.Dialogue.CurrentLineIndex == 0, "Clearing the override restores the default background during dialogue.");
+        _game.Dialogue.BackgroundTexture = original;
+        PressInteraction();
+        Input.FlushBufferedEvents();
+        Assert(!dialogue.IsCompleted && _game.Dialogue.CurrentLineIndex == 1 && text.VisibleCharacters == 0,
+            "Pressing F after the full line starts typing the next line.");
+        var advance = _game.Dialogue.GetNode<Button>("DialogueBox/Panel/Margin/Lines/Advance");
+        advance.EmitSignal(Button.SignalName.Pressed);
+        Assert(!dialogue.IsCompleted && text.VisibleCharacters == -1, "The continue button also completes the current line first.");
         _game.Dialogue.Advance();
         Assert(await dialogue, "Dialogue completion reaches the caller.");
         Assert(_game.State.CanExplore && !_game.Dialogue.Visible, "Dialogue closes and restores input.");
@@ -754,12 +1001,22 @@ public partial class IntegrationRunner : Node
 
         PackedScene pickupScene = GD.Load<PackedScene>("res://Scenes/Interaction/PickupInteractable.tscn");
         PickupInteractable pickup = pickupScene.Instantiate<PickupInteractable>();
+        var key = GD.Load<ItemDefinition>("res://Resources/Items/Key.tres");
+        item.CloseUpArtwork = key.CloseUpArtwork;
         pickup.Item = item;
         pickup.InteractionId = "integration_pickup";
         // 仅测试期间创建的临时夹具；游戏主地图仍不放拾取样例。
         _game.World.CurrentArea.AddChild(pickup);
         pickup.Position = new Vector2(900,_game.World.CurrentArea.WalkY);
-        await pickup.InteractAsync(_game.Context,CancellationToken.None);
+        Task pickupTask = pickup.InteractAsync(_game.Context, CancellationToken.None);
+        Assert(_game.ItemCloseUp.Visible && GetTree().Paused && _game.State.Mode == GameplayMode.ItemCloseUp,
+            "A successful pickup opens a paused close-up.");
+        Assert(_game.ItemCloseUp.GetNode<TextureRect>("Artwork").Texture == key.CloseUpArtwork,
+            "The item uses its authored close-up artwork.");
+        await Capture("pickup_closeup");
+        _game.ItemCloseUp.Dismiss();
+        await pickupTask;
+        Assert(!_game.ItemCloseUp.Visible && !GetTree().Paused, "Dismissing the close-up restores exploration.");
         Assert(_game.Inventory.GetQuantity(item.ItemId) == 1 && pickup.IsPickedUp && !pickup.Visible, "Pickup awards once and retains its authored node.");
         await pickup.InteractAsync(_game.Context,CancellationToken.None);
         Assert(_game.Inventory.GetQuantity(item.ItemId) == 1, "Repeated pickup cannot duplicate inventory.");
@@ -770,6 +1027,110 @@ public partial class IntegrationRunner : Node
         pickup.QueueFree();
         _game.Inventory.TryRemove(item.ItemId);
         GD.Print("Verified dialogue completion/cancellation and persistent pickup/inventory interfaces using isolated fixtures.");
+    }
+
+    private async Task CheckListeningPerceptionAsync()
+    {
+        Assert(await _game.World.TravelAsync("room_201", "Initial"), "Return to the dorm for listening.");
+        var skills = _game.Skills;
+        var profile = (Nago.Skills.SkillProfile)skills.Profile!.Duplicate();
+        profile.TierTwoAfterSeconds = 0.1f;
+        skills.Profile = profile;
+        var milk = _game.World.CurrentArea.GetNode<PickupInteractable>("SoyMilk");
+        var bag = _game.Hud.GetNode<Control>("SoyMilkBag");
+        var milkButton = bag.GetNode<Button>("SoyMilkButton");
+        var dialogueText = _game.Dialogue.GetNode<RichTextLabel>("DialogueBox/Panel/Margin/Lines/Text");
+        var choices = _game.Dialogue.GetNode<Control>("DialogueBox/Panel/Margin/Lines/Choices");
+        string milkId = milk.Item!.ItemId;
+
+        PressKey(Key.B);
+        Assert(bag.Visible && !milkButton.IsVisibleInTree() && GetTree().Paused
+            && _game.State.Mode == GameplayMode.Inventory, "B opens the empty bag and pauses exploration.");
+        PressKey(Key.B);
+        Assert(!bag.Visible && _game.State.CanExplore && !GetTree().Paused, "B closes the bag.");
+
+        Assert(milk.CanInteract(_game.Context), "Soy milk can be collected at full perception.");
+        milk.Quantity = 2;
+        await milk.InteractAsync(_game.Context, CancellationToken.None);
+        Assert(milk.IsPickedUp && _game.Inventory.GetQuantity(milkId) == 2 && !_game.ItemCloseUp.Visible,
+            "Picking up a stack stores the soy milk without opening a close-up.");
+        AssertClose(skills.Energy, skills.MaxEnergy, "Collecting soy milk does not spend or recover perception.");
+
+        PressKey(Key.B);
+        Assert(milkButton.IsVisibleInTree(), "The bag shows the stored soy milk.");
+        PressKey(Key.Escape);
+        Assert(!bag.Visible && _game.State.CanExplore && !GetTree().Paused, "Esc closes the bag.");
+
+        skills.SetActive(true);
+        Assert(skills.Tier == Nago.Skills.SkillTier.One && _game.VisibilityMask.ActiveProfileId == "min",
+            "Listening immediately enters tier one and uses the wider mask.");
+        await Frames(12);
+        Assert(skills.Tier == Nago.Skills.SkillTier.Two && skills.Energy < skills.MaxEnergy,
+            "Listening drains perception and advances to tier two.");
+        var monster = _game.World.GetNode<Nago.Monsters.MonsterController>("Monsters/MainMonster");
+        AssertClose(monster.DetectionDistanceMultiplier, profile.TierTwoMonsterDetectionMultiplier,
+            "Tier two extends monster detection.");
+        float energy = skills.Energy;
+        skills.SetActive(false);
+        await Frames(12);
+        AssertClose(skills.Energy, energy, "Perception does not recover on its own.");
+        AssertClose(monster.DetectionDistanceMultiplier, 1, "Switching off listening restores monster detection.");
+
+        Assert(skills.TryConsumeEnergy(skills.Energy), "Deplete perception for the pickup check.");
+        skills.SetActive(true);
+        Assert(!skills.IsActive, "Listening cannot start with no perception.");
+        await OpenDrinkPromptAsync();
+        Click(choices.GetNode<Button>("No"));
+        await WaitUntil(() => _game.State.CanExplore);
+        AssertClose(skills.Energy, 0, "Declining leaves perception unchanged.");
+        Assert(_game.Inventory.GetQuantity(milkId) == 2, "Declining keeps both bottles.");
+
+        await OpenDrinkPromptAsync();
+        Click(choices.GetNode<Button>("Yes"));
+        await WaitUntil(() => _game.State.CanExplore);
+        AssertClose(skills.Energy, milk.Item.PerceptionRestore, "Drinking restores the configured perception.");
+        Assert(_game.Inventory.GetQuantity(milkId) == 1, "One bottle is consumed per confirmation.");
+
+        skills.RefillEnergy(skills.MaxEnergy);
+        await OpenDrinkPromptAsync();
+        Click(choices.GetNode<Button>("Yes"));
+        await WaitUntil(() => _game.State.CanExplore);
+        AssertClose(skills.Energy, skills.MaxEnergy, "Drinking at full perception does not exceed the cap.");
+        Assert(!_game.Inventory.Contains(milkId) && !_game.ItemCloseUp.Visible && !_game.Dialogue.Visible && !GetTree().Paused,
+            "Finishing the drink returns to exploration with an empty bag.");
+        PressKey(Key.B);
+        Assert(bag.Visible && !milkButton.IsVisibleInTree(), "An exhausted soy milk stack is hidden.");
+        PressKey(Key.Escape);
+
+        async Task OpenDrinkPromptAsync()
+        {
+            PressKey(Key.B);
+            await Frames(2);
+            Assert(bag.Visible && milkButton.IsVisibleInTree(), "Stored soy milk can be selected by mouse.");
+            await Capture("soy_milk_bag");
+            Click(milkButton);
+            await WaitUntil(() => _game.Dialogue.IsActive);
+            Assert(!bag.Visible && _game.ItemCloseUp.Visible && GetTree().Paused
+                && _game.State.Mode == GameplayMode.ItemCloseUp && dialogueText.Text == "（一瓶豆奶）",
+                "Clicking the soy milk replaces the bag with the paused close-up and dialogue.");
+            if (dialogueText.VisibleCharacters >= 0) PressKey(Key.F);
+            PressKey(Key.F);
+            Assert(dialogueText.Text == "（要喝吗）", "The second line asks whether to drink.");
+            if (dialogueText.VisibleCharacters >= 0) PressKey(Key.F);
+            await Frames(2);
+            Assert(choices.IsVisibleInTree() && choices.GetNode<Button>("Yes").Text == "（吨吨吨）"
+                && choices.GetNode<Button>("No").Text == "还是算了", "The final line offers both authored choices.");
+            await Capture("soy_milk_choices");
+        }
+
+        static void PressKey(Key key)
+        {
+            using var press = new InputEventKey { Pressed = true, PhysicalKeycode = key };
+            using var release = new InputEventKey { PhysicalKeycode = key };
+            Input.ParseInputEvent(press);
+            Input.ParseInputEvent(release);
+            Input.FlushBufferedEvents();
+        }
     }
 
     /// <summary>覆盖谜题成功、主动退出、外部取消和交互完成标记，确保宿主清空临时子节点。</summary>
@@ -966,6 +1327,16 @@ public partial class IntegrationRunner : Node
             await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
             await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
         }
+    }
+
+    private void Click(Control control)
+    {
+        Viewport viewport = GetViewport();
+        Vector2 position = control.GetGlobalTransformWithCanvas() * (control.Size / 2);
+        using var press = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = position };
+        using var release = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = position };
+        viewport.PushInput(press, inLocalCoords: true);
+        viewport.PushInput(release, inLocalCoords: true);
     }
 
     /// <summary>最多等 300 个物理帧观察异步条件，超出后用明确异常终止本组测试。</summary>

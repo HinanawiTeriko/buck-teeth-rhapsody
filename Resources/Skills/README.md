@@ -1,12 +1,7 @@
-# 技能资源
+# 聆听资源
 
-`DefaultSkillProfile.tres` 保存技能的暂定默认参数，可在 Inspector 中复制或调整。
+`DefaultSkillProfile.tres` 保存感知力上限、消耗速度、升到二档所用时间和怪物索敌倍率。关闭后感知力保持当前值，拾取 `Resources/Items/SoyMilk.tres` 可按 `PerceptionRestore` 补充。
 
-`SkillController` 只发布扩展事件，不直接依赖蒙版和怪物实现：
+`SkillController` 通过 `MaskProfileRequested` 切换基础视野，通过 `MonsterDetectionMultiplierRequested` 调整怪物索敌，通过 `PuzzleHintRequested` 通知二档线索系统。`Game/MonsterWarning` 在二档按统一楼层坐标显示同层怪物方位。追击优先使用警示红边，近距阈值是 `NearestDistance`。
 
-- `MaskProfileRequested`：交给 `VisibilityMask.SetMaskProfile()`。
-- `MonsterDetectionMultiplierRequested`：交给怪物系统调整索敌范围。
-- `MonsterCaptureRequested`：三档延迟结束后，请怪物系统按自身最大索敌距离传送并强制锁定。
-- `PuzzleHintRequested`：二档线索扩展点，当前不提供具体线索。
-
-`Scenes/Skills/SkillController.tscn` 和 `Scenes/UI/SkillHud.tscn` 都是可预置的固定节点；调度者接入 `Game.tscn` 时应保持场景优先原则。
+`DialogueInteractable.TierTwoDialogue` 可填入二档专属对白。默认对白放在 `Dialogue`。首次在走廊使用二档的警告由 `ListeningCorridorWarning` 播放，每局一次。

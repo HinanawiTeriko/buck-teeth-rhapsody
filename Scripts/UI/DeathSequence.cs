@@ -32,14 +32,15 @@ public partial class DeathSequence : CanvasLayer
         if (_game is not { } game || _deathLease != null || GetTree().Paused || !game.State.CanExplore) return;
 
         var player = game.World.Player;
-        if (player.IsHidden) return;
+        if (player.IsHidden || player.DebugInvincible) return;
 
         foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
         {
-            if (node is MonsterController monster && monster.CurrentAreaId == game.World.CurrentArea.AreaId
+            if (node is MonsterController monster && !monster.IsAwaitingScriptedPursuit
+                && monster.CurrentAreaId == game.World.CurrentArea.AreaId
                 && BodiesOverlap(player, monster))
             {
-                BeginDeath(game);
+                if (!game.PrincipalChase.TryRetryCapture()) BeginDeath(game);
                 return;
             }
         }

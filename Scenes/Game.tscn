@@ -12,6 +12,17 @@
 [ext_resource type="PackedScene" path="res://Scenes/Skills/SkillController.tscn" id="skills"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/DeathSequence.tscn" id="death"]
 
+
+[ext_resource type="PackedScene" path="res://Scenes/Effects/MonsterWarningOverlay.tscn" id="monster_warning"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Skills/ListeningCorridorWarning.tscn" id="listening_warning"]
+
+[ext_resource type="Script" path="res://Scripts/Interaction/DormSecret.cs" id="dorm_secret"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/Musics/BGM/Place_Trigger-BGMname/Dorm_a-Secret_Message.ogg" id="dorm_music"]
+
+[ext_resource type="Script" path="res://Scripts/Interaction/PrincipalOfficeChase.cs" id="principal_chase"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/MusicRoom205/Startled.tres" id="startled"]
+
 [node name="Game" type="Node" unique_id=983017805]
 script = ExtResource("script")
 
@@ -27,6 +38,7 @@ script = ExtResource("interactions")
 [node name="Cutscenes" type="Node" parent="." unique_id=1172067291]
 script = ExtResource("cutscenes")
 
+
 [node name="World" parent="." unique_id=1264304670 instance=ExtResource("world")]
 
 [node name="Skills" parent="." instance=ExtResource("skills")]
@@ -38,3 +50,16 @@ script = ExtResource("cutscenes")
 [node name="VisibilityMask" parent="." unique_id=1271526850 instance=ExtResource("visibility")]
 
 [node name="Death" parent="." instance=ExtResource("death")]
+
+[node name="MonsterWarning" parent="." instance=ExtResource("monster_warning")]
+
+[node name="ListeningCorridorWarning" parent="." instance=ExtResource("listening_warning")]
+
+[node name="DormSecret" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("dorm_music")
+script = ExtResource("dorm_secret")
+
+[node name="PrincipalOfficeChase" type="Node" parent="."]
+script = ExtResource("principal_chase")
+Startled = ExtResource("startled")

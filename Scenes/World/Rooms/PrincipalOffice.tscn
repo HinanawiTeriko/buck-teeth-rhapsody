@@ -1,0 +1,289 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/World/RoomArea.cs" id="script"]
+[ext_resource type="Resource" path="res://Resources/World/PrincipalOffice.tres" id="definition"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/Portal.tscn" id="portal"]
+[ext_resource type="PackedScene" path="res://Scenes/World/RoomForeground.tscn" id="room_foreground"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Rooms/Hall/Hall.png" id="artwork"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/Interactable.tscn" id="interactable"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/PuzzleInteractable.tscn" id="puzzle_interactable"]
+[ext_resource type="Script" path="res://Scripts/Interaction/PrincipalComputerInteractable.cs" id="computer"]
+[ext_resource type="PackedScene" path="res://Scenes/Puzzles/PrincipalComputer.tscn" id="computer_ui"]
+[ext_resource type="Script" path="res://Scripts/Interaction/PrincipalOfficeExit.cs" id="exit_script"]
+[ext_resource type="Script" path="res://Scripts/Interaction/PrincipalOfficeStory.cs" id="story"]
+[ext_resource type="Script" path="res://Scripts/Interaction/PrincipalDevice.cs" id="device"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/空调开机.png" id="ac_on"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/空调未开机.png" id="ac_off"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/咖啡机.png" id="coffee"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/咖啡机有纸条乐谱版.png" id="coffee_with_note"]
+[ext_resource type="Resource" path="res://Resources/Items/SheetMusicFragment.tres" id="fragment"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/Musics/BGM/Place_Trigger-BGMname/Hall_2-Cute_Bunny.ogg" id="music"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/CatchBreath.tres" id="catch_breath"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/DoorLocks.tres" id="door_locks"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/AfterExit.tres" id="after_exit"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/ComputerOn.tres" id="inspect"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/ReadLetter.tres" id="read"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/FindKey.tres" id="find_key"]
+
+[ext_resource type="Script" path="res://Scripts/Cutscenes/PrincipalDoorCutscene.cs" id="door_cutscene"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/DoorWho.tres" id="door_who"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/DoorStartled.tres" id="door_startled"]
+
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/除湿器.png" id="dehumidifier"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/AirConditionerNoise.tres" id="ac_noise"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/CoffeeMachineNoise.tres" id="coffee_noise"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/DehumidifierNoise.tres" id="dehumidifier_noise"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/CoffeeFragmentFound.tres" id="coffee_found"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/SFX/hall_door_knock.wav" id="knock"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/SFX/hall_door_slam.wav" id="slam"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/SFX/hall_door_unlatch.wav" id="unlatch"]
+
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/SchoolRules.tres" id="school_rules"]
+
+[ext_resource type="PackedScene" path="res://Scenes/UI/DialogueBox.tscn" id="dialogue_box"]
+
+[sub_resource type="AtlasTexture" id="dehumidifier_atlas"]
+atlas = ExtResource("dehumidifier")
+region = Rect2(270, 120, 516, 672)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="ac_on_atlas"]
+atlas = ExtResource("ac_on")
+region = Rect2(183, 254, 894, 350)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="ac_off_atlas"]
+atlas = ExtResource("ac_off")
+region = Rect2(183, 254, 894, 350)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="coffee_atlas"]
+atlas = ExtResource("coffee")
+region = Rect2(176, 148, 328, 439)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="coffee_with_note_atlas"]
+atlas = ExtResource("coffee_with_note")
+region = Rect2(176, 148, 328, 439)
+filter_clip = true
+
+[sub_resource type="RectangleShape2D" id="LeftWall"]
+resource_local_to_scene = true
+size = Vector2(40, 1400)
+
+[sub_resource type="RectangleShape2D" id="RightWall"]
+resource_local_to_scene = true
+size = Vector2(40, 1400)
+
+[sub_resource type="RectangleShape2D" id="Ground"]
+resource_local_to_scene = true
+size = Vector2(4400, 40)
+
+[node name="PrincipalOffice" type="Node2D"]
+script = ExtResource("script")
+position = Vector2(1138.431151, 0)
+AreaId = "hall"
+DisplayName = "校长室"
+FloorIndex = 2
+Definition = ExtResource("definition")
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="FrontDoor" parent="Exits" instance=ExtResource("portal")]
+position = Vector2(4225, 995)
+script = ExtResource("exit_script")
+AllowsMonsterTravel = false
+InteractionId = "hall:Front"
+TargetAreaId = "corridor_2"
+TargetSpawnId = "Door04"
+ArrivalId = "Front"
+AfterExit = ExtResource("after_exit")
+RequiredFlag = "story.hall.door_unlocked"
+CompletionFlag = "story.hall.departed"
+
+[node name="Solids" type="StaticBody2D" parent="."]
+collision_mask = 2
+
+[node name="LeftWall" type="CollisionShape2D" parent="Solids"]
+position = Vector2(-20, 540)
+shape = SubResource("LeftWall")
+
+[node name="RightWall" type="CollisionShape2D" parent="Solids"]
+position = Vector2(4340, 540)
+shape = SubResource("RightWall")
+
+[node name="Ground" type="CollisionShape2D" parent="Solids"]
+position = Vector2(2160, 1015)
+shape = SubResource("Ground")
+
+[node name="Artwork" type="Sprite2D" parent="."]
+z_index = -10
+texture_filter = 2
+scale = Vector2(1.016, 1.016)
+texture = ExtResource("artwork")
+centered = false
+
+[node name="Foreground" parent="." instance=ExtResource("room_foreground")]
+
+[node name="Story" type="Node" parent="."]
+script = ExtResource("story")
+CatchBreath = ExtResource("catch_breath")
+DoorLocks = ExtResource("door_locks")
+
+[node name="DoorCutscene" type="Node" parent="Story"]
+process_mode = 3
+script = ExtResource("door_cutscene")
+Who = ExtResource("door_who")
+Startled = ExtResource("door_startled")
+KnockSound = ExtResource("knock")
+SlamSound = ExtResource("slam")
+UnlatchSound = ExtResource("unlatch")
+
+[node name="Music" type="AudioStreamPlayer" parent="Story/DoorCutscene"]
+process_mode = 3
+stream = ExtResource("music")
+volume_db = -12.0
+
+[node name="DoorSound" type="AudioStreamPlayer" parent="Story/DoorCutscene"]
+process_mode = 3
+volume_db = -3.0
+
+[node name="AmbientDialogue" type="CanvasLayer" parent="Story/DoorCutscene"]
+layer = 9
+visible = false
+
+[node name="DialogueBox" parent="Story/DoorCutscene/AmbientDialogue" instance=ExtResource("dialogue_box")]
+
+[node name="Computer" parent="." instance=ExtResource("puzzle_interactable")]
+position = Vector2(2055, 995)
+script = ExtResource("computer")
+InteractionId = "hall:computer"
+DisplayName = "电脑"
+PuzzleScene = ExtResource("computer_ui")
+PuzzleId = "hall_computer"
+SolvedFlag = "story.hall.mail_read"
+InspectDialogue = ExtResource("inspect")
+ReadDialogue = ExtResource("read")
+FindKeyDialogue = ExtResource("find_key")
+SchoolRules = ExtResource("school_rules")
+
+[node name="InteractionPrompt" type="Sprite2D" parent="Computer"]
+visible = false
+position = Vector2(0, -185)
+scale = Vector2(0.034, 0.034)
+z_index = 21
+texture = ExtResource("prompt")
+
+[node name="Devices" type="Node2D" parent="."]
+
+[node name="AirConditioner" parent="Devices" instance=ExtResource("interactable")]
+position = Vector2(875, 995)
+script = ExtResource("device")
+InteractionId = "hall:airconditioner"
+DisplayName = "空调"
+RequiredFlag = "story.hall.mail_read"
+OffArtwork = SubResource("ac_off_atlas")
+OnArtwork = SubResource("ac_on_atlas")
+InspectionDialogue = ExtResource("ac_noise")
+
+[node name="DeviceArtwork" type="Sprite2D" parent="Devices/AirConditioner"]
+position = Vector2(0, -795)
+scale = Vector2(0.62, 0.62)
+z_index = -9
+modulate = Color(0.5, 0.52, 0.67, 1)
+
+[node name="Status" type="Label" parent="Devices/AirConditioner"]
+offset_left = -58.0
+offset_top = -230.0
+offset_right = 58.0
+offset_bottom = -180.0
+z_index = 21
+mouse_filter = 2
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.03, 0.05, 0.08, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+horizontal_alignment = 1
+
+[node name="InteractionPrompt" type="Sprite2D" parent="Devices/AirConditioner"]
+visible = false
+position = Vector2(0, -134)
+scale = Vector2(0.034, 0.034)
+z_index = 21
+texture = ExtResource("prompt")
+
+[node name="CoffeeMachine" parent="Devices" instance=ExtResource("interactable")]
+position = Vector2(205, 995)
+script = ExtResource("device")
+InteractionId = "hall:coffeemachine"
+DisplayName = "咖啡机"
+RequiredFlag = "story.hall.mail_read"
+OffArtwork = SubResource("coffee_atlas")
+RewardArtwork = SubResource("coffee_with_note_atlas")
+FirstReward = ExtResource("fragment")
+InspectionDialogue = ExtResource("coffee_noise")
+RewardDialogue = ExtResource("coffee_found")
+
+[node name="DeviceArtwork" type="Sprite2D" parent="Devices/CoffeeMachine"]
+position = Vector2(0, -505)
+scale = Vector2(0.48, 0.48)
+z_index = -9
+modulate = Color(0.5, 0.52, 0.67, 1)
+
+[node name="Status" type="Label" parent="Devices/CoffeeMachine"]
+offset_left = -58.0
+offset_top = -230.0
+offset_right = 58.0
+offset_bottom = -180.0
+z_index = 21
+mouse_filter = 2
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.03, 0.05, 0.08, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+horizontal_alignment = 1
+
+[node name="InteractionPrompt" type="Sprite2D" parent="Devices/CoffeeMachine"]
+visible = false
+position = Vector2(0, -134)
+scale = Vector2(0.034, 0.034)
+z_index = 21
+texture = ExtResource("prompt")
+
+[node name="Dehumidifier" parent="Devices" instance=ExtResource("interactable")]
+position = Vector2(3195, 995)
+script = ExtResource("device")
+InteractionId = "hall:dehumidifier"
+DisplayName = "除湿机"
+RequiredFlag = "story.hall.mail_read"
+InspectionArtwork = SubResource("dehumidifier_atlas")
+InspectionDialogue = ExtResource("dehumidifier_noise")
+
+
+[node name="DeviceArtwork" type="Sprite2D" parent="Devices/Dehumidifier"]
+position = Vector2(0, -230)
+scale = Vector2(1.0, 1.0)
+z_index = -9
+modulate = Color(0.5, 0.52, 0.67, 1)
+
+[node name="Status" type="Label" parent="Devices/Dehumidifier"]
+offset_left = -58.0
+offset_top = -230.0
+offset_right = 58.0
+offset_bottom = -180.0
+z_index = 21
+mouse_filter = 2
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_shadow_color = Color(0.03, 0.05, 0.08, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+horizontal_alignment = 1
+
+[node name="InteractionPrompt" type="Sprite2D" parent="Devices/Dehumidifier"]
+visible = false
+position = Vector2(0, -134)
+scale = Vector2(0.034, 0.034)
+z_index = 21
+texture = ExtResource("prompt")

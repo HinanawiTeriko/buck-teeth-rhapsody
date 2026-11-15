@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="Dialog_dorm_a_09"]
+script = ExtResource("line")
+LineId = "Dialog_dorm_a_09"
+Speaker = "吴明视"
+Emotion = "平和"
+Text = "儿时的……梦想么。"
+
+[sub_resource type="Resource" id="Dialog_dorm_a_10"]
+script = ExtResource("line")
+LineId = "Dialog_dorm_a_10"
+Speaker = "吴明视"
+Emotion = "苦笑"
+Text = "现在想来，真的把这个傻乎乎的愿望坚持了好久啊。"
+
+[sub_resource type="Resource" id="Dialog_dorm_a_11"]
+script = ExtResource("line")
+LineId = "Dialog_dorm_a_11"
+Speaker = "吴明视"
+Emotion = "苦笑"
+Text = "可是……这样的坚持，到底给我换来了什么呢？"
+
+[sub_resource type="Resource" id="Dialog_dorm_a_12"]
+script = ExtResource("line")
+LineId = "Dialog_dorm_a_12"
+Speaker = "吴明视"
+Emotion = "苦笑"
+Text = "不想这么多了，再不出门就要迟到了。"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("Dialog_dorm_a_09"), SubResource("Dialog_dorm_a_10"), SubResource("Dialog_dorm_a_11"), SubResource("Dialog_dorm_a_12")])

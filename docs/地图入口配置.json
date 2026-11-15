@@ -144,7 +144,7 @@
       "node": "Doors/Door04",
       "source_pixel_x": 8800,
       "world_x": 5363.431151241535,
-      "room": "Broadcast2",
+      "room": "hall",
       "mapping_pending": false
     },
     {
@@ -152,8 +152,8 @@
       "node": "Doors/Door05",
       "source_pixel_x": 10350,
       "world_x": 6308.126410835215,
-      "room": null,
-      "mapping_pending": true
+      "room": "Broadcast2",
+      "mapping_pending": false
     },
     {
       "floor": 2,

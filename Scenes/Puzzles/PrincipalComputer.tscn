@@ -1,0 +1,148 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Puzzles/PrincipalComputerPuzzle.cs" id="script"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/学姐的信点开.png" id="letter"]
+
+[sub_resource type="StyleBoxFlat" id="Screen"]
+bg_color = Color(0.055, 0.088, 0.105, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.26, 0.36, 0.41, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[node name="PrincipalComputer" type="Control"]
+mouse_filter = 2
+script = ExtResource("script")
+PuzzleId = "hall_computer"
+Fullscreen = true
+
+[node name="Background" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.016, 0.024, 0.031, 1)
+
+[node name="Login" type="Panel" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -365.0
+offset_top = -260.0
+offset_right = 365.0
+offset_bottom = 260.0
+theme_override_styles/panel = SubResource("Screen")
+
+[node name="Title" type="Label" parent="Login"]
+offset_left = 60.0
+offset_top = 65.0
+offset_right = 670.0
+offset_bottom = 141.0
+theme_override_font_sizes/font_size = 46
+text = "校长室电脑"
+horizontal_alignment = 1
+
+[node name="Password" type="LineEdit" parent="Login"]
+offset_left = 155.0
+offset_top = 199.0
+offset_right = 575.0
+offset_bottom = 284.0
+theme_override_font_sizes/font_size = 40
+placeholder_text = "四位字母"
+alignment = 1
+max_length = 4
+virtual_keyboard_enabled = false
+
+[node name="Feedback" type="Label" parent="Login"]
+offset_left = 65.0
+offset_top = 300.0
+offset_right = 665.0
+offset_bottom = 343.0
+theme_override_colors/font_color = Color(1, 0.58, 0.52, 1)
+horizontal_alignment = 1
+
+[node name="Submit" type="Button" parent="Login"]
+offset_left = 260.0
+offset_top = 369.0
+offset_right = 470.0
+offset_bottom = 439.0
+text = "确认"
+
+[node name="Hint" type="Label" parent="Login"]
+offset_left = 60.0
+offset_top = 455.0
+offset_right = 670.0
+offset_bottom = 495.0
+theme_override_colors/font_color = Color(0.69, 0.74, 0.77, 1)
+theme_override_font_sizes/font_size = 24
+text = "Enter 确认    Esc 返回"
+horizontal_alignment = 1
+
+[node name="Mail" type="Panel" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -570.0
+offset_top = -435.0
+offset_right = 570.0
+offset_bottom = 435.0
+theme_override_styles/panel = SubResource("Screen")
+
+[node name="Heading" type="Label" parent="Mail"]
+offset_left = 65.0
+offset_top = 35.0
+offset_right = 1075.0
+offset_bottom = 100.0
+theme_override_font_sizes/font_size = 40
+text = "收件箱"
+horizontal_alignment = 1
+
+[node name="Subject" type="Label" parent="Mail"]
+offset_left = 65.0
+offset_top = 105.0
+offset_right = 1075.0
+offset_bottom = 160.0
+theme_override_font_sizes/font_size = 32
+text = "【举报】关于我校学生遭受校园霸凌的紧急情况反映"
+horizontal_alignment = 1
+
+[node name="Letter" type="TextureRect" parent="Mail"]
+offset_left = 43.0
+offset_top = 165.0
+offset_right = 223.0
+offset_bottom = 345.0
+mouse_filter = 2
+texture = ExtResource("letter")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Body" type="RichTextLabel" parent="Mail"]
+offset_left = 242.0
+offset_top = 174.0
+offset_right = 1084.0
+offset_bottom = 722.0
+theme_override_font_sizes/normal_font_size = 27
+text = "尊敬的校长：\n\n您好。我是本校高三年级的学生袁XX，冒昧来信是想向您反映一件我无法坐视不理的事情。\n\n我的学妹吴明视同学近期持续遭受来自其同班同学的欺凌行为。具体情况如下：\n\n• 对她进行了持续不断的言语谩骂、人身攻击，针对其外貌进行造谣辱骂\n• 此后类似事件反复发生，包括但不限于社交孤立、肢体冲突；\n• 目前已有目击者可以佐证，我本人也曾亲眼目睹。\n\n这些行为已经严重影响了吴明视同学的正常学习和心理健康，她目前表现出明显的恐惧、焦虑，精神状态极其危险，甚至无法进行正常的社交活动。\n\n作为同学，我认为学校有责任为每一个学生提供安全的学习环境。恳请校方能够尽快介入调查，并采取有效措施保护受害同学。如果需要进一步的信息或证据，我随时愿意配合。\n\n感谢您的时间，期待您的回复。\n\n此致\n敬礼\n\n袁XX（署名）\n高三年级XX班\n联系方式：136XXXXXXXX"
+
+[node name="Status" type="Label" parent="Mail"]
+offset_left = 52.0
+offset_top = 773.0
+offset_right = 391.0
+offset_bottom = 816.0
+theme_override_colors/font_color = Color(0.69, 0.74, 0.77, 1)
+theme_override_font_sizes/font_size = 24
+text = "已读 · 未回复"
+
+[node name="Read" type="Button" parent="Mail"]
+offset_left = 440.0
+offset_top = 760.0
+offset_right = 700.0
+offset_bottom = 828.0
+text = "读完（F）"

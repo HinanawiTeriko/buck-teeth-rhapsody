@@ -11,6 +11,14 @@ public partial class CorridorArea : WorldAreaBase
     [Export] public float CorridorLength { get; set; } = 19196.2077f;
     /// <summary>本层房间定义列表，用于描述空间归属；不会自动实例化这些房间。</summary>
     [Export] public Godot.Collections.Array<RoomDefinition> Rooms { get; set; } = [];
+    internal CorridorPassageBlock? RightPassage { get; private set; }
+
+    public override void _Ready()
+    {
+        base._Ready();
+        RightPassage = GetNodeOrNull<CorridorPassageBlock>("RightPassage");
+    }
+
     /// <summary>为共同区域接口提供走廊长度。</summary>
     public override float Width => CorridorLength;
 }

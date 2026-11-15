@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("script")
 RoomId = "205"
-DisplayName = ""
+DisplayName = "音乐教室"
 FloorIndex = 2
-CorridorStart = 8001.015801354402
-Width = 1100.0
-FrontDoorOffset = 550.0
-BackDoorOffset = 1010
+CorridorStart = 8479.015801354402
+Width = 4320.0
+FrontDoorOffset = 72.0
+BackDoorOffset = 4248.0

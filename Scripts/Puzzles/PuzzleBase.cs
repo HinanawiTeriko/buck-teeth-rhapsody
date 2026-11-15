@@ -15,6 +15,8 @@ public partial class PuzzleBase : Control, IPuzzle
     [Export] public string PuzzleId { get; set; } = "";
     /// <summary>宿主可选标题，默认留空以避免生成原型说明。</summary>
     [Export] public string DisplayName { get; set; } = "";
+    /// <summary>使用整个视口并暂停世界，供场景特写和定制谜题界面使用。</summary>
+    [Export] public bool Fullscreen { get; set; }
     /// <summary>供 C# 宿主等待的类型化结果，与 Godot 信号同时发送。</summary>
     public event Action<PuzzleResult>? Finished;
     /// <summary>Begin 后可用；用于读取背包、剧情状态等场景服务。</summary>

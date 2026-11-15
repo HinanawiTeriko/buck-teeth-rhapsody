@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="Dialog_hall_2f_run_05"]
+script = ExtResource("line")
+LineId = "Dialog_hall_2f_run_05"
+Speaker = "吴明视"
+Emotion = "应激"
+Text = "……？！"
+
+[sub_resource type="Resource" id="Dialog_hall_2f_run_06"]
+script = ExtResource("line")
+LineId = "Dialog_hall_2f_run_06"
+Speaker = "吴明视"
+Emotion = "应激"
+Text = "（怎么还把门锁上了！）"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("Dialog_hall_2f_run_05"), SubResource("Dialog_hall_2f_run_06")])

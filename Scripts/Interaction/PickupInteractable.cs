@@ -1,4 +1,5 @@
 using Godot;
+using Nago.Actors;
 using Nago.Contracts;
 using Nago.Inventory;
 
@@ -11,22 +12,28 @@ public partial class PickupInteractable : InteractableBase
     [Export] public ItemDefinition? Item { get; set; }
     /// <summary>本次拾取数量，必须大于 0。</summary>
     [Export] public int Quantity { get; set; } = 1;
+
     private bool _pickedUp;
     /// <summary>区域重新激活时据此避免恢复道具碰撞。</summary>
     public bool IsPickedUp => _pickedUp;
 
+    // 无 F 提示节点的拾取物仍以编辑器里的碰撞形状为交互范围。
+    internal override bool IsPlayerInCollisionRange(PlayerController player) => OverlapsBody(player);
+
     /// <summary>独立于 OneShot 防止重复拾取，同时检查道具配置有效性。</summary>
     public override bool CanInteract(InteractionContext context) => base.CanInteract(context)
-        && !_pickedUp && Item != null && !string.IsNullOrWhiteSpace(Item.ItemId) && Quantity > 0;
+        && !_pickedUp && Item is { } item && !string.IsNullOrWhiteSpace(item.ItemId) && Quantity > 0;
 
-    /// <summary>先尝试增加背包，成功后才改变场景表现；操作没有等待点，立即返回结果。</summary>
-    protected override Task<bool> PerformInteractionAsync(InteractionContext context, CancellationToken cancellationToken)
+    /// <summary>先将道具加入背包，再按道具配置展示拾取特写。</summary>
+    protected override async Task<bool> PerformInteractionAsync(InteractionContext context, CancellationToken cancellationToken)
     {
-        if (Item == null || !context.Inventory.TryAdd(Item, Quantity)) return Task.FromResult(false);
+        if (Item is not { } item || !context.Inventory.TryAdd(item, Quantity)) return false;
+
         _pickedUp = true;
         Hide();
         // 固定道具不 QueueFree；切换区域保留此实例，隐藏状态和 _pickedUp 均继续有效。
         GetNode<CollisionShape2D>("CollisionShape2D").SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
-        return Task.FromResult(true);
+        if (item.ShowPickupCloseUp) await context.Game.ItemCloseUp.ShowAsync(item, cancellationToken);
+        return true;
     }
 }

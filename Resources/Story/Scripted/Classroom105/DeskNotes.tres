@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="Yellow"]
+script = ExtResource("line")
+Speaker = "小纸条"
+Text = "你每天照镜子不恶心吗"
+
+[sub_resource type="Resource" id="Orange"]
+script = ExtResource("line")
+Speaker = "小纸条"
+Text = "你一张嘴，谁还乐意听你唱歌"
+
+[sub_resource type="Resource" id="Blue"]
+script = ExtResource("line")
+Speaker = "小纸条"
+Text = "你学姐在她教室给你留了“大惊喜”哦。"
+
+[sub_resource type="Resource" id="Green"]
+script = ExtResource("line")
+Speaker = "小纸条"
+Text = "每天都会有新的便签，你撕不完的"
+
+[sub_resource type="Resource" id="Pink"]
+script = ExtResource("line")
+Speaker = "小纸条"
+Text = "你那学姐帮了你那么多，怎么毕业了还不带你走啊"
+
+[sub_resource type="Resource" id="Scratches"]
+script = ExtResource("line")
+Speaker = "吴明视"
+Text = "（划痕有深有浅，最明显的四道长短不一。）"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("Yellow"), SubResource("Orange"), SubResource("Blue"), SubResource("Green"), SubResource("Pink"), SubResource("Scratches")])

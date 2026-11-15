@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="Dialog_hall_2f_run_01"]
+script = ExtResource("line")
+LineId = "Dialog_hall_2f_run_01"
+Speaker = "吴明视"
+Emotion = "应激"
+Text = "呼……"
+
+[sub_resource type="Resource" id="Dialog_hall_2f_run_02"]
+script = ExtResource("line")
+LineId = "Dialog_hall_2f_run_02"
+Speaker = "吴明视"
+Emotion = "应激"
+Text = "它、没追进来吧……"
+
+[sub_resource type="Resource" id="Dialog_hall_2f_run_03"]
+script = ExtResource("line")
+LineId = "Dialog_hall_2f_run_03"
+Speaker = "吴明视"
+Emotion = "应激"
+Text = "……"
+
+[sub_resource type="Resource" id="Dialog_hall_2f_run_04"]
+script = ExtResource("line")
+LineId = "Dialog_hall_2f_run_04"
+Speaker = "吴明视"
+Emotion = "平和"
+Text = "我竟然就这么进了校长室……"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("Dialog_hall_2f_run_01"), SubResource("Dialog_hall_2f_run_02"), SubResource("Dialog_hall_2f_run_03"), SubResource("Dialog_hall_2f_run_04")])
