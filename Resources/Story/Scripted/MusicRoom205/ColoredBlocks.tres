@@ -7,7 +7,7 @@
 script = ExtResource("line")
 LineId = "Dialog_music_room_02"
 Speaker = "吴明视"
-Emotion = "平和"
+Emotion = "疑惑"
 Text = "欸，以前……有这些色块吗？"
 
 [resource]

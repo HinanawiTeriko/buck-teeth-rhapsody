@@ -103,9 +103,9 @@ public partial class IntegrationRunner : Node
                 await _game.World.TravelAsync("corridor_2","StairsLeft");
                 await Frames(5);
                 await Capture("corridor_2");
-                await _game.World.TravelAsync("room_101","Front");
+                await _game.World.TravelAsync("room_205","Front");
                 await Frames(5);
-                await Capture("room_101");
+                await Capture("room_205");
                 await CheckViewportResize();
                 await _game.World.TravelAsync("room_201","Front");
                 await Frames(5);
@@ -117,6 +117,8 @@ public partial class IntegrationRunner : Node
             await CheckListeningPerceptionAsync();
             await CheckPuzzleLifecycle();
             await CheckCutsceneLifecycle();
+            // 最后一项也会 QueueFree 临时演出；先让延迟释放和结束信号回调收尾，再退出引擎。
+            await Frames(2);
             _finished = true;
             GD.Print($"INTEGRATION PASSED: {_assertions} assertions; 2 floors, 18 room scenes; connected portals, artwork, visibility mask and extension lifecycles.");
             GetTree().Quit();
@@ -143,8 +145,8 @@ public partial class IntegrationRunner : Node
         Assert(corridor.AreaId == "corridor_1", "Descending the stairs leads to the first-floor corridor.");
         var passage = corridor.RightPassage!;
         var overlay = passage.GetNode<CanvasLayer>("Overlay");
-        Assert(overlay.Visible && !corridor.GetNode<PortalInteractable>("Doors/Door07").CanInteract(_game.Context),
-            "The first-floor blackout is visible and doors beyond it cannot be used.");
+        Assert(overlay.Visible && !corridor.HasNode("Doors/Door07"),
+            "The first-floor blackout is visible and the empty room beyond it has no portal.");
         await Capture("floor_1_right_block");
         if (DisplayServer.GetName() != "headless")
         {
@@ -171,7 +173,7 @@ public partial class IntegrationRunner : Node
         Input.ActionRelease("move_left");
         Assert(player.GlobalPosition.X < blockedX - 40, "The player can walk left after reaching the boundary.");
 
-        var classroom = corridor.GetNode<DialogueOnlyPortal>("Doors/Door04");
+        var classroom = corridor.GetNode<Classroom106Entrance>("Doors/Door04");
         player.WarpTo(classroom.InteractionPosition);
         await WaitUntil(() => _game.Interactions.Focused == classroom);
         Assert(classroom.GetNode<Sprite2D>("InteractionPrompt").IsVisibleInTree(), "Classroom 106 retains its F prompt.");
@@ -187,8 +189,8 @@ public partial class IntegrationRunner : Node
         // 后续遍历验证原型地图的完整门连接，因此仅在测试内推进开放标记。
         _game.State.SetFlag(passage.OpenFlag);
         await Frames(2);
-        Assert(!overlay.Visible && corridor.GetNode<PortalInteractable>("Doors/Door07").CanInteract(_game.Context),
-            "The later story flag removes the blackout and enables the right-side doors.");
+        Assert(!overlay.Visible && !corridor.HasNode("Doors/Door07"),
+            "Opening the passage does not restore removed empty-room portals.");
         await _game.World.TravelAsync("room_201", "Initial");
     }
 
@@ -228,11 +230,10 @@ public partial class IntegrationRunner : Node
             ("Blue", "你学姐在她教室给你留了“大惊喜”哦。"),
             ("Green", "每天都会有新的便签，你撕不完的"),
             ("Pink", "你那学姐帮了你那么多，怎么毕业了还不带你走啊"),
-            ("Scratches", "（划痕有深有浅，最明显的四道长短不一。）"),
         ];
         foreach (var (name, line) in captions)
         {
-            Click(hotspots.GetNode<Button>(name == "Scratches" ? name : $"Notes/{name}"));
+            Click(hotspots.GetNode<Button>($"Notes/{name}"));
             await WaitUntil(() => _game.Dialogue.IsActive && text.Text == line);
             Assert(_game.Puzzles.HasActivePuzzle && GetTree().Paused, $"{name} keeps the desk open while changing the caption.");
             if (name == "Blue")
@@ -257,7 +258,7 @@ public partial class IntegrationRunner : Node
         Assert(!cleanDesk.Visible, "The rip starts before the background changes.");
         await WaitUntil(() => cleanDesk.Visible);
         Assert(_game.State.HasFlag(Classroom105Story.NotesRemovedFlag), "The art switches after the tear and records the change.");
-        await ReadLinesAsync("……算了。来教室不是为了看这些的。", "乐谱呢……");
+        await ReadLinesAsync("算了。来教室不是为了看这些的。", "乐谱呢……");
         await WaitUntil(() => _game.State.CanExplore && !_game.Dialogue.IsActive);
         await Capture("105-notes-removed");
         Assert(_game.State.HasFlag(Classroom105Story.DeskApproachedFlag), "The introduction is completed once per session.");
@@ -286,11 +287,11 @@ public partial class IntegrationRunner : Node
         await Capture("105-sheet-pickup");
         await ReadLinesAsync("在这里。");
         await WaitUntil(() => !_game.ItemCloseUp.Visible);
-        await ReadLinesAsync("……", "（学姐……）", "……还是很在意啊。", "学姐的…惊喜，会是什么啊。");
+        await ReadLinesAsync("……", "（学姐……）", "……还是很在意啊。", "学姐的……惊喜，会是什么呢。");
         await WaitUntil(() => _game.State.CanExplore && !_game.Interactions.IsExecuting);
         var (emptyDesk, emptyHotspots) = await ReopenDeskAsync();
-        Assert(!emptyHotspots.GetNode<Button>("SheetMusic").Visible && emptyHotspots.GetNode<Button>("Scratches").Visible,
-            "The drawer is empty after pickup and the scratch clue remains available.");
+        Assert(!emptyHotspots.GetNode<Button>("SheetMusic").Visible && !emptyHotspots.HasNode("Scratches"),
+            "The drawer is empty after pickup and the removed scratch caption has no hotspot.");
         await Capture("105-desk-after-pickup");
         Click(emptyDesk.GetNode<Button>("Close"));
         await WaitUntil(() => _game.State.CanExplore && !_game.Interactions.IsExecuting);
@@ -325,6 +326,8 @@ public partial class IntegrationRunner : Node
     /// <summary>检查预置区域与资源，并实际遍历每一条已经启用的有向入口。</summary>
     private async Task CheckWorldAndAllExits()
     {
+        // 新增出门对白由独立专项验证；遍历门连接时不重复占用对话输入。
+        _game.State.SetFlag(Classroom105Exit.AssemblyAvailableFlag);
         Assert(_game.World.Areas.Count == 20, "Exactly two corridors and eighteen room scenes are authored.");
         Assert(_game.World.CurrentArea.AreaId == "room_201", "Initial area is dorm 201.");
         Assert(_game.World.CurrentArea.TryGetSpawn("Initial", out Vector2 initial)
@@ -352,12 +355,14 @@ public partial class IntegrationRunner : Node
 
         foreach (WorldAreaBase area in _game.World.Areas.Values)
         {
-            Assert(area.GetInteractables().All(i => i is PortalInteractable
+            Assert(area.GetInteractables().All(i => i is PortalInteractable or HidingSpot or SoyMilkSpawnPoint
+                || (area.AreaId is "room_101" or "room_106" && i is PuzzleInteractable)
                 || (area.AreaId == "room_201" && i is
                     (PickupInteractable { Item.ItemId: "item.soy_milk" or "item.sheet_music" } or SuitcaseInteractable))
                 || (area.AreaId == "room_105" && i is PuzzleInteractable)
-                || (area.AreaId == "room_205" && i is CloseUpDialogueInteractable)
-                || (area.AreaId == "hall" && i is PrincipalComputerInteractable or PrincipalDevice)),
+                || (area.AreaId == "room_205" && i is
+                    (CloseUpDialogueInteractable or DialogueInteractable { InteractionId: "room_205:rule_board" } or MusicStandInteractable))
+                || (area.AreaId == "hall" && i is PrincipalComputerInteractable or PrincipalDevice or DialogueInteractable { InteractionId: "hall:school_rules_board" })),
                 "The map contains its authored portals and room interactions.");
             if (area is RoomArea room)
             {
@@ -365,10 +370,10 @@ public partial class IntegrationRunner : Node
                 CorridorArea corridor = (CorridorArea)_game.World.Areas[definition.CorridorId];
                 Assert(corridor.Rooms.Any(r => r == room.Definition), "Room and frontage share the same resource.");
                 AssertClose(definition.Width, room.Width, "Room retains its configured physical width.");
-                if (definition.RoomId == "201")
+                if (definition.RoomId is "201" or "101")
                 {
                     Assert(definition.CorridorStart >= 0 && definition.CorridorStart + room.Width > corridor.Width,
-                        "Dorm 201 intentionally extends past the corridor's right edge.");
+                        "Authored dorm rooms intentionally extend past their corridor's right edge.");
                 }
                 else
                 {
@@ -381,7 +386,9 @@ public partial class IntegrationRunner : Node
         var edges = _game.World.Areas.Values.SelectMany(area => area.GetInteractables()
             .OfType<PortalInteractable>().Where(portal => portal.InteractionEnabled && portal.AllowsMonsterTravel).Select(portal => (Area:area,Portal:portal))).ToList();
         // 未确认关系的门保留碰撞但禁用，不能把它们当作已接通的边来测试。
-        Assert(edges.Count == 34, "Confirmed traversable doors include both music room exits and the central staircase.");
+        Assert(edges.Count == 13, "Only six authored rooms and the central staircase retain traversable portals.");
+        _game.State.SetFlag(Nago.Puzzles.SheetMusicAssembly.AssembledFlag);
+        _game.State.SetFlag(ClassroomMultimedia.WatchedFlag);
         foreach (var (source, portal) in edges)
         {
             string entry = source is RoomArea ? "Front" : "Initial";
@@ -397,10 +404,11 @@ public partial class IntegrationRunner : Node
             await Frames(3);
             Assert(_game.World.CurrentArea.AreaId == portal.TargetAreaId, $"Portal reaches {portal.TargetAreaId}.");
             _game.World.CurrentArea.TryGetSpawn(portal.TargetSpawnId, out Vector2 targetPosition);
-            Assert(_game.World.Player.GlobalPosition.DistanceTo(targetPosition) < .1f, "Portal arrives at its corresponding spawn marker.");
+            Assert(_game.World.Player.GlobalPosition.DistanceTo(targetPosition) < .1f,
+                $"Portal {source.AreaId}/{portal.InteractionId} -> {portal.TargetAreaId}/{portal.TargetSpawnId} arrives at {targetPosition}, actual {_game.World.Player.GlobalPosition}.");
             // 其他原型房门已经由设计方在编辑器中微调，按实际入口配置验证到达位置即可。
             // 两层楼梯和本轮明确校准的 201 仍须保持切换前后楼层水平坐标连续。
-            if (source.AreaId == "room_201" || portal.TargetAreaId == "room_201"
+            if (source.AreaId is "room_201" or "room_101" or "room_106" || portal.TargetAreaId is "room_201" or "room_101" or "room_106"
                 || (source is CorridorArea && _game.World.CurrentArea is CorridorArea))
                 AssertClose(_game.World.Location.HorizontalCoordinate, coordinate,
                     "Calibrated dorm and stair travel preserves the floor's horizontal coordinate.");
@@ -554,12 +562,15 @@ public partial class IntegrationRunner : Node
 
                 _game.World.Player.WarpTo(dorm.ProjectToGround(portal.GlobalPosition));
                 await Frames(4);
+                await WaitUntil(() => !portal.IsCoolingDown);
+                await Frames(2);
                 Assert(_game.Interactions.Focused == portal, "The door remains interactable even when floor and door Y differ by more than 110px.");
                 await portal.InteractAsync(_game.Context, CancellationToken.None);
                 await Frames(3);
                 Assert(_game.World.CurrentArea == corridor, "The adjusted floor does not break leaving the room.");
                 AssertClose(_game.World.Player.GlobalPosition.Y, corridor.ProjectToGround(Vector2.Zero).Y,
                     "Leaving uses the corridor's own floor height.");
+                await WaitUntil(() => outside.CanInteract(_game.Context));
                 await outside.InteractAsync(_game.Context, CancellationToken.None);
                 await Frames(3);
                 Assert(_game.World.CurrentArea == dorm, "The corridor still re-enters the adjusted room.");
@@ -606,8 +617,8 @@ public partial class IntegrationRunner : Node
             Assert(foreground.Polygon.Length == 4 && foreground.UV.Length == 4
                 && foreground.TextureRepeat == CanvasItem.TextureRepeatEnum.Enabled,
                 "Room foreground uses one fixed quad and native texture repetition.");
-            var front = room.GetNode<PortalInteractable>("Exits/FrontDoor");
-            if (front.TargetAreaId.Length == 0)
+            var front = room.GetNodeOrNull<PortalInteractable>("Exits/FrontDoor");
+            if (front == null || front.TargetAreaId.Length == 0)
             {
                 Assert(!foreground.Visible, "An unconfirmed front-door mapping keeps its foreground hidden.");
                 continue;
@@ -668,23 +679,9 @@ public partial class IntegrationRunner : Node
             dorm.Definition.Width = originalWidth;
         }
 
-        var pending = (RoomArea)_game.World.Areas["room_107"];
-        var pendingDoor = pending.GetNode<PortalInteractable>("Exits/FrontDoor");
-        string areaId = pendingDoor.TargetAreaId, spawnId = pendingDoor.TargetSpawnId;
-        try
-        {
-            pendingDoor.TargetAreaId = "corridor_1";
-            pendingDoor.TargetSpawnId = "Door03";
-            Assert(await _game.World.TravelAsync("room_107", "Front"), "A preexisting room can resolve a newly supplied front-door mapping.");
-            Assert(pending.Foreground.Visible, "Adding the front-door connection enables its existing foreground.");
-        }
-        finally
-        {
-            pendingDoor.TargetAreaId = areaId;
-            pendingDoor.TargetSpawnId = spawnId;
-        }
-        await _game.World.TravelAsync("room_107", "Front");
-        Assert(!pending.Foreground.Visible, "Removing the unconfirmed connection hides the foreground again.");
+        foreach (RoomArea empty in _game.World.Areas.Values.OfType<RoomArea>().Where(room => !room.HasNode("Exits/FrontDoor")))
+            Assert(!empty.Foreground.Visible && !empty.TryGetSpawn("Front", out _),
+                "An empty room has neither a teleport point nor an active room foreground.");
         await _game.World.TravelAsync("room_201", "Front");
         await Frames(3);
         CheckCameraCoverage();
@@ -697,10 +694,15 @@ public partial class IntegrationRunner : Node
         if (DisplayServer.GetName() == "headless") return;
         Sprite2D artwork = room.GetNode<Sprite2D>("Artwork");
         bool artworkVisible = artwork.Visible, spriteVisible = _game.World.Player.Sprite.Visible;
+        Node2D? cabinet = room.GetNodeOrNull<Node2D>("HideCabinet");
+        Node2D? milkPoints = room.GetNodeOrNull<Node2D>("SoyMilkSpawns");
+        bool cabinetVisible = cabinet?.Visible ?? false, milkVisible = milkPoints?.Visible ?? false;
         bool maskVisible = _game.VisibilityMask.Visible;
         try
         {
             artwork.Hide();
+            cabinet?.Hide();
+            milkPoints?.Hide();
             _game.World.Player.Sprite.Hide();
             _game.VisibilityMask.Hide();
             float seam = (room.Foreground.Texture.GetWidth() - room.Foreground.UV[0].X) * room.Foreground.Scale.X;
@@ -730,6 +732,8 @@ public partial class IntegrationRunner : Node
         finally
         {
             artwork.Visible = artworkVisible;
+            if (cabinet != null) cabinet.Visible = cabinetVisible;
+            if (milkPoints != null) milkPoints.Visible = milkVisible;
             _game.World.Player.Sprite.Visible = spriteVisible;
             _game.VisibilityMask.Visible = maskVisible;
         }
@@ -1036,7 +1040,9 @@ public partial class IntegrationRunner : Node
         var profile = (Nago.Skills.SkillProfile)skills.Profile!.Duplicate();
         profile.TierTwoAfterSeconds = 0.1f;
         skills.Profile = profile;
-        var milk = _game.World.CurrentArea.GetNode<PickupInteractable>("SoyMilk");
+        // 刷新选择由专项覆盖；技能／背包测试使用独立的临时瓶子，避免依赖随机开局。
+        var milk = GD.Load<PackedScene>("res://Scenes/Interaction/SoyMilkPickup.tscn").Instantiate<PickupInteractable>();
+        GetNode("TemporaryFixtures").AddChild(milk);
         var bag = _game.Hud.GetNode<Control>("SoyMilkBag");
         var milkButton = bag.GetNode<Button>("SoyMilkButton");
         var dialogueText = _game.Dialogue.GetNode<RichTextLabel>("DialogueBox/Panel/Margin/Lines/Text");

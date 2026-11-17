@@ -129,18 +129,6 @@ theme_override_styles/normal = SubResource("Empty")
 theme_override_styles/hover = SubResource("Hover")
 theme_override_styles/pressed = SubResource("Hover")
 
-[node name="Scratches" type="Button" parent="DeskFrame/Surface/Hotspots"]
-anchor_left = 0.437
-anchor_top = 0.491
-anchor_right = 0.531
-anchor_bottom = 0.568
-focus_mode = 0
-mouse_default_cursor_shape = 2
-tooltip_text = "划痕"
-theme_override_styles/normal = SubResource("Empty")
-theme_override_styles/hover = SubResource("Hover")
-theme_override_styles/pressed = SubResource("Hover")
-
 [node name="SheetMusic" type="Button" parent="DeskFrame/Surface/Hotspots"]
 visible = false
 anchor_left = 0.448

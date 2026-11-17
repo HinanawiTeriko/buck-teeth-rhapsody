@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Tests/Fixtures/InteractionCooldownTest.cs" id="test"]
+[ext_resource type="PackedScene" path="res://Scenes/Game.tscn" id="game"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/DialogueInteractable.tscn" id="dialogue_interaction"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Hallway1F/Classroom106.tres" id="line"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
+
+[node name="InteractionCooldownTest" type="Node"]
+script = ExtResource("test")
+process_mode = 3
+
+[node name="Game" parent="." instance=ExtResource("game")]
+
+[node name="TestInteractions" type="Node2D" parent="."]
+
+[node name="First" parent="TestInteractions" instance=ExtResource("dialogue_interaction")]
+position = Vector2(1000, 1001.4108)
+InteractionId = "test.cooldown.first"
+Dialogue = ExtResource("line")
+
+[node name="InteractionPrompt" type="Sprite2D" parent="TestInteractions/First"]
+position = Vector2(0, -145)
+scale = Vector2(0.034, 0.034)
+texture = ExtResource("prompt")
+
+[node name="Second" parent="TestInteractions" instance=ExtResource("dialogue_interaction")]
+position = Vector2(1450, 1001.4108)
+InteractionId = "test.cooldown.second"
+Dialogue = ExtResource("line")

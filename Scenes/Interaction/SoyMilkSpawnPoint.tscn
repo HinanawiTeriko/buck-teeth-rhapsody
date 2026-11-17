@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/SoyMilkPickup.tscn" id="pickup"]
+[ext_resource type="Script" path="res://Scripts/Interaction/SoyMilkSpawnPoint.cs" id="script"]
+
+[node name="SoyMilkSpawnPoint" instance=ExtResource("pickup")]
+visible = false
+script = ExtResource("script")
+InteractionEnabled = false

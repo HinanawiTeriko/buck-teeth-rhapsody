@@ -1,0 +1,309 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Puzzles/SheetMusicAssembly.cs" id="script"]
+[ext_resource type="Theme" path="res://Resources/UI/PrototypeTheme.tres" id="theme"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/MusicRoom205/AssemblyCompleted.tres" id="completion"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/乐谱架.png" id="stand"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/拼好的乐谱.png" id="completed"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/待拼图1.png" id="loose_1"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/拼图1.png" id="placed_1"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/待拼图2.png" id="loose_2"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/拼图2.png" id="placed_2"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/待拼图3.png" id="loose_3"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/拼图3.png" id="placed_3"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/待拼图4.png" id="loose_4"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/拼图4.png" id="placed_4"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/待拼图5.png" id="loose_5"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/拼图5.png" id="placed_5"]
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+
+[sub_resource type="AtlasTexture" id="Stand"]
+atlas = ExtResource("stand")
+region = Rect2(186, 259, 536, 525)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Completed"]
+atlas = ExtResource("completed")
+region = Rect2(306, 140, 790, 648)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Loose1"]
+atlas = ExtResource("loose_1")
+region = Rect2(78, 68, 205, 276)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Placed1"]
+atlas = ExtResource("placed_1")
+region = Rect2(381, 150, 382, 331)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Loose2"]
+atlas = ExtResource("loose_2")
+region = Rect2(816, 81, 135, 152)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Placed2"]
+atlas = ExtResource("placed_2")
+region = Rect2(719, 152, 299, 323)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Loose3"]
+atlas = ExtResource("loose_3")
+region = Rect2(904, 256, 140, 189)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Placed3"]
+atlas = ExtResource("placed_3")
+region = Rect2(318, 359, 398, 415)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Loose4"]
+atlas = ExtResource("loose_4")
+region = Rect2(840, 505, 100, 196)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Placed4"]
+atlas = ExtResource("placed_4")
+region = Rect2(632, 362, 400, 234)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Loose5"]
+atlas = ExtResource("loose_5")
+region = Rect2(44, 524, 249, 206)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Placed5"]
+atlas = ExtResource("placed_5")
+region = Rect2(565, 559, 519, 226)
+filter_clip = true
+
+[node name="SheetMusicAssembly" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+PuzzleId = "sheet_music_assembly"
+Fullscreen = true
+CompletedArtwork = SubResource("Completed")
+CompletionDialogue = ExtResource("completion")
+
+[node name="AssemblyView" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Backdrop" type="ColorRect" parent="AssemblyView"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
+
+[node name="Frame" type="Control" parent="AssemblyView"]
+anchor_left = 0.03
+anchor_top = 0.04
+anchor_right = 0.97
+anchor_bottom = 0.96
+mouse_filter = 2
+
+[node name="Stage" type="Node2D" parent="AssemblyView/Frame"]
+
+[node name="Stand" type="TextureRect" parent="AssemblyView/Frame/Stage"]
+offset_left = 283.0
+offset_top = 225.0
+offset_right = 819.0
+offset_bottom = 750.0
+mouse_filter = 2
+texture = SubResource("Stand")
+expand_mode = 1
+
+[node name="PlacedScore" type="Node2D" parent="AssemblyView/Frame/Stage"]
+position = Vector2(269, 185)
+scale = Vector2(0.4, 0.4)
+
+[node name="Marker1" type="Marker2D" parent="AssemblyView/Frame/Stage/PlacedScore"]
+position = Vector2(381, 150)
+
+[node name="Piece" type="TextureRect" parent="AssemblyView/Frame/Stage/PlacedScore/Marker1"]
+visible = false
+offset_right = 382.0
+offset_bottom = 331.0
+mouse_filter = 2
+texture = SubResource("Placed1")
+expand_mode = 1
+
+[node name="Marker2" type="Marker2D" parent="AssemblyView/Frame/Stage/PlacedScore"]
+position = Vector2(719, 152)
+
+[node name="Piece" type="TextureRect" parent="AssemblyView/Frame/Stage/PlacedScore/Marker2"]
+visible = false
+offset_right = 299.0
+offset_bottom = 323.0
+mouse_filter = 2
+texture = SubResource("Placed2")
+expand_mode = 1
+
+[node name="Marker3" type="Marker2D" parent="AssemblyView/Frame/Stage/PlacedScore"]
+position = Vector2(318, 359)
+
+[node name="Piece" type="TextureRect" parent="AssemblyView/Frame/Stage/PlacedScore/Marker3"]
+visible = false
+offset_right = 398.0
+offset_bottom = 415.0
+mouse_filter = 2
+texture = SubResource("Placed3")
+expand_mode = 1
+
+[node name="Marker4" type="Marker2D" parent="AssemblyView/Frame/Stage/PlacedScore"]
+position = Vector2(632, 362)
+
+[node name="Piece" type="TextureRect" parent="AssemblyView/Frame/Stage/PlacedScore/Marker4"]
+visible = false
+offset_right = 400.0
+offset_bottom = 234.0
+mouse_filter = 2
+texture = SubResource("Placed4")
+expand_mode = 1
+
+[node name="Marker5" type="Marker2D" parent="AssemblyView/Frame/Stage/PlacedScore"]
+position = Vector2(565, 559)
+
+[node name="Piece" type="TextureRect" parent="AssemblyView/Frame/Stage/PlacedScore/Marker5"]
+visible = false
+offset_right = 519.0
+offset_bottom = 226.0
+mouse_filter = 2
+texture = SubResource("Placed5")
+expand_mode = 1
+
+[node name="Fragments" type="Control" parent="AssemblyView/Frame/Stage"]
+offset_right = 1095.0
+offset_bottom = 789.0
+mouse_filter = 2
+
+[node name="Fragment1" type="Button" parent="AssemblyView/Frame/Stage/Fragments"]
+offset_left = 78.0
+offset_top = 68.0
+offset_right = 283.0
+offset_bottom = 344.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Empty")
+theme_override_styles/pressed = SubResource("Empty")
+theme_override_styles/focus = SubResource("Empty")
+
+[node name="Artwork" type="TextureRect" parent="AssemblyView/Frame/Stage/Fragments/Fragment1"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("Loose1")
+expand_mode = 1
+
+[node name="Fragment2" type="Button" parent="AssemblyView/Frame/Stage/Fragments"]
+offset_left = 816.0
+offset_top = 81.0
+offset_right = 951.0
+offset_bottom = 233.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Empty")
+theme_override_styles/pressed = SubResource("Empty")
+theme_override_styles/focus = SubResource("Empty")
+
+[node name="Artwork" type="TextureRect" parent="AssemblyView/Frame/Stage/Fragments/Fragment2"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("Loose2")
+expand_mode = 1
+
+[node name="Fragment3" type="Button" parent="AssemblyView/Frame/Stage/Fragments"]
+offset_left = 904.0
+offset_top = 256.0
+offset_right = 1044.0
+offset_bottom = 445.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Empty")
+theme_override_styles/pressed = SubResource("Empty")
+theme_override_styles/focus = SubResource("Empty")
+
+[node name="Artwork" type="TextureRect" parent="AssemblyView/Frame/Stage/Fragments/Fragment3"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("Loose3")
+expand_mode = 1
+
+[node name="Fragment4" type="Button" parent="AssemblyView/Frame/Stage/Fragments"]
+offset_left = 840.0
+offset_top = 505.0
+offset_right = 940.0
+offset_bottom = 701.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Empty")
+theme_override_styles/pressed = SubResource("Empty")
+theme_override_styles/focus = SubResource("Empty")
+
+[node name="Artwork" type="TextureRect" parent="AssemblyView/Frame/Stage/Fragments/Fragment4"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("Loose4")
+expand_mode = 1
+
+[node name="Fragment5" type="Button" parent="AssemblyView/Frame/Stage/Fragments"]
+offset_left = 44.0
+offset_top = 524.0
+offset_right = 293.0
+offset_bottom = 730.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Empty")
+theme_override_styles/pressed = SubResource("Empty")
+theme_override_styles/focus = SubResource("Empty")
+
+[node name="Artwork" type="TextureRect" parent="AssemblyView/Frame/Stage/Fragments/Fragment5"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("Loose5")
+expand_mode = 1
+
+[node name="CompletedView" type="Control" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Backdrop" type="ColorRect" parent="CompletedView"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.025, 0.035, 0.055, 1)
+
+[node name="Artwork" type="TextureRect" parent="CompletedView"]
+anchor_left = 0.12
+anchor_top = 0.045
+anchor_right = 0.88
+anchor_bottom = 0.94
+mouse_filter = 2
+texture = SubResource("Completed")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Close" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -230.0
+offset_top = 25.0
+offset_right = -40.0
+offset_bottom = 80.0
+text = "返回（Esc）"

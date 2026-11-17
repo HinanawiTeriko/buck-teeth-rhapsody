@@ -1,5 +1,6 @@
 using Godot;
 using Nago.Contracts;
+using Nago.Dialogue;
 
 namespace Nago.Puzzles;
 
@@ -45,7 +46,7 @@ public partial class SuitcaseLock : PuzzleBase
             if (string.Concat(_digits) == Combination)
                 CompleteSolved();
             else
-                _ = SpeakAsync("（好像不对…再想想吧）");
+                _ = SpeakAsync(new DialogueLine { Text = "（好像不对…再想想吧）", Emotion = "平和" });
             return;
         }
 
@@ -66,19 +67,20 @@ public partial class SuitcaseLock : PuzzleBase
 
     private async Task IntroduceAsync()
     {
-        if (!await SpeakAsync("（一个带密码锁的行李箱）") || !IsRunning) return;
+        if (!await SpeakAsync(new DialogueLine
+            { Text = "（一个带密码锁的行李箱）", PortraitPolicy = DialogueLine.PortraitDisplay.Hidden }) || !IsRunning) return;
         _inputMask.Show();
-        await SpeakAsync("（密码是什么呢）");
+        await SpeakAsync(new DialogueLine { Text = "（密码是什么呢）", Emotion = "平和" });
     }
 
-    private async Task<bool> SpeakAsync(string text)
+    private async Task<bool> SpeakAsync(DialogueLine line)
     {
         CancellationToken cancellationToken = _dialogueLifetime.Token;
         _speaking = true;
         _controls.Hide();
         try
         {
-            return await Context.Game.Dialogue.ShowDuringPuzzleAsync(text, cancellationToken);
+            return await Context.Game.Dialogue.ShowDuringPuzzleAsync(line, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return false; }
         catch (Exception exception)

@@ -5,6 +5,7 @@
 
 [sub_resource type="Resource" id="Line"]
 script = ExtResource("line")
+PortraitPolicy = 1
 Speaker = "小纸条"
 Text = "看起来好高级，似乎……还做了静音设计？（30dB）"
 

@@ -6,6 +6,7 @@
 [sub_resource type="Resource" id="PauseAfterFinding"]
 script = ExtResource("line")
 Speaker = "吴明视"
+Emotion = "平和"
 Text = "……"
 
 [sub_resource type="Resource" id="Dialog_class_a_09"]
@@ -26,8 +27,8 @@ Text = "……还是很在意啊。"
 script = ExtResource("line")
 LineId = "Dialog_class_a_11"
 Speaker = "吴明视"
-Emotion = "平和"
-Text = "学姐的…惊喜，会是什么啊。"
+Emotion = "疑惑"
+Text = "学姐的……惊喜，会是什么呢。"
 
 [resource]
 script = ExtResource("data")

@@ -7,7 +7,7 @@
 script = ExtResource("line")
 LineId = "Dialog_dorm_a_05"
 Speaker = "吴明视"
-Emotion = "平和"
+Emotion = "紧张"
 Text = "……"
 
 [sub_resource type="Resource" id="Dialog_dorm_a_06"]

@@ -5,6 +5,7 @@
 
 [sub_resource type="Resource" id="Line"]
 script = ExtResource("line")
+PortraitPolicy = 1
 Speaker = "校规"
 UseBbcode = true
 Text = "走廊喧哗音量禁止大于[color=#ff4545]120[/color]分贝，违者开除学籍"

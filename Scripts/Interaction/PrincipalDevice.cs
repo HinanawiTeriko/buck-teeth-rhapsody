@@ -22,6 +22,15 @@ public partial class PrincipalDevice : InteractableBase
     private Label _status = null!;
     private bool _rewardGiven;
 
+    internal Vector2I CaptureSettings() => new(IsOn ? 1 : 0, _rewardGiven ? 1 : 0);
+
+    internal void RestoreSettings(Vector2I settings)
+    {
+        IsOn = settings.X != 0;
+        _rewardGiven = settings.Y != 0;
+        UpdateAppearance();
+    }
+
     public override void _Ready()
     {
         base._Ready();

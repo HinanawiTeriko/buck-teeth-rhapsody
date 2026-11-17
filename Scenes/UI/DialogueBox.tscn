@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Theme" path="res://Resources/UI/PrototypeTheme.tres" id="theme"]
 
 [ext_resource type="Texture2D" path="res://Arts/Images/UI/dialog_box.png" id="background"]
 [ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="advance_icon"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/DialoguePortrait.tscn" id="portrait"]
 
 [sub_resource type="StyleBoxEmpty" id="IconStyle"]
 
@@ -16,6 +17,13 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("theme")
+
+[node name="Portrait" parent="." instance=ExtResource("portrait")]
+layout_mode = 1
+anchor_left = 0.68
+anchor_top = 0.08
+anchor_right = 0.99
+anchor_bottom = 0.94
 
 [node name="Backdrop" type="TextureRect" parent="."]
 layout_mode = 0

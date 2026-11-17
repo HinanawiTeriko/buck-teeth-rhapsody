@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/HidingCabinet.tscn" id="hiding_spot"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/SoyMilkSpawnPoint.tscn" id="soy_spawn"]
+
 [ext_resource type="Script" path="res://Scripts/World/RoomArea.cs" id="script"]
 
 [ext_resource type="PackedScene" path="res://Scenes/Interaction/Portal.tscn" id="portal"]
@@ -23,6 +27,8 @@
 [ext_resource type="PackedScene" path="res://Scenes/Puzzles/ClassroomDesk105.tscn" id="desk_view"]
 [ext_resource type="Resource" path="res://Resources/Items/SheetMusicFragment.tres" id="sheet_music"]
 [ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
+[ext_resource type="Script" path="res://Scripts/Interaction/Classroom105Exit.cs" id="exit_script"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom105/ReturnToMusicRoom.tres" id="return_to_music"]
 
 [sub_resource type="RectangleShape2D" id="LeftWall"]
 resource_local_to_scene = true
@@ -49,6 +55,8 @@ metadata/mapping_pending = false
 [node name="Exits" type="Node2D" parent="."]
 
 [node name="FrontDoor" parent="Exits" instance=ExtResource("portal")]
+script = ExtResource("exit_script")
+ReturnToMusicRoom = ExtResource("return_to_music")
 position = Vector2(420, 1015)
 InteractionId = "room_105:Front"
 TargetAreaId = "corridor_1"
@@ -136,3 +144,31 @@ TinnitusSound = ExtResource("tinnitus")
 TearSound = ExtResource("tear")
 
 [node name="Sound" type="AudioStreamPlayer" parent="Story"]
+
+[node name="SoyMilkSpawns" type="Node2D" parent="."]
+
+[node name="Point1" parent="SoyMilkSpawns" instance=ExtResource("soy_spawn")]
+position = Vector2(1600.000, 1015.0000)
+InteractionId = "room105:soy_spawn_1"
+metadata/spawn_point = true
+
+[node name="Artwork" parent="SoyMilkSpawns/Point1"]
+position = Vector2(0, -540)
+
+[node name="InteractionPrompt" parent="SoyMilkSpawns/Point1"]
+position = Vector2(0, -640)
+
+[node name="Point2" parent="SoyMilkSpawns" instance=ExtResource("soy_spawn")]
+position = Vector2(2500.000, 1015.0000)
+InteractionId = "room105:soy_spawn_2"
+metadata/spawn_point = true
+
+[node name="Artwork" parent="SoyMilkSpawns/Point2"]
+position = Vector2(0, -540)
+
+[node name="InteractionPrompt" parent="SoyMilkSpawns/Point2"]
+position = Vector2(0, -640)
+
+[node name="HideCabinet" parent="." instance=ExtResource("hiding_spot")]
+position = Vector2(3110.4, 995)
+InteractionId = "room_105:hiding"

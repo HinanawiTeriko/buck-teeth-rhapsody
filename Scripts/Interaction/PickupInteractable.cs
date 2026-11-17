@@ -17,6 +17,13 @@ public partial class PickupInteractable : InteractableBase
     /// <summary>区域重新激活时据此避免恢复道具碰撞。</summary>
     public bool IsPickedUp => _pickedUp;
 
+    internal void MarkPickedUp()
+    {
+        _pickedUp = true;
+        Hide();
+        GetNode<CollisionShape2D>("CollisionShape2D").SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
+    }
+
     // 无 F 提示节点的拾取物仍以编辑器里的碰撞形状为交互范围。
     internal override bool IsPlayerInCollisionRange(PlayerController player) => OverlapsBody(player);
 
@@ -29,10 +36,7 @@ public partial class PickupInteractable : InteractableBase
     {
         if (Item is not { } item || !context.Inventory.TryAdd(item, Quantity)) return false;
 
-        _pickedUp = true;
-        Hide();
-        // 固定道具不 QueueFree；切换区域保留此实例，隐藏状态和 _pickedUp 均继续有效。
-        GetNode<CollisionShape2D>("CollisionShape2D").SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
+        MarkPickedUp();
         if (item.ShowPickupCloseUp) await context.Game.ItemCloseUp.ShowAsync(item, cancellationToken);
         return true;
     }

@@ -1,12 +1,28 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/HidingCabinet.tscn" id="hiding_spot"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/SoyMilkSpawnPoint.tscn" id="soy_spawn"]
 
 [ext_resource type="Script" path="res://Scripts/World/RoomArea.cs" id="script"]
-
-[ext_resource type="PackedScene" path="res://Scenes/Interaction/Portal.tscn" id="portal"]
 
 [ext_resource type="Resource" path="res://Resources/World/Room106.tres" id="definition"]
 
 [ext_resource type="PackedScene" path="res://Scenes/World/RoomForeground.tscn" id="room_foreground"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/Portal.tscn" id="portal"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Rooms/ClassB/教室2.png" id="artwork"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/PuzzleInteractable.tscn" id="puzzle_interactable"]
+[ext_resource type="Script" path="res://Scripts/Interaction/ClassroomMultimedia.cs" id="multimedia"]
+[ext_resource type="PackedScene" path="res://Scenes/Puzzles/StaffNotePuzzle.tscn" id="staff_puzzle"]
+[ext_resource type="Resource" path="res://Resources/Items/MultimediaBackup.tres" id="backup"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
+[ext_resource type="Script" path="res://Scripts/Cutscenes/ClassroomRecording.cs" id="recording"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom106/MultimediaRecording.tres" id="npc_dialogue"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom106/GentleVoice.tres" id="gentle_voice"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Classroom106/FindYouClue.tres" id="after_recording"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/NPC-CG.png" id="npc_cg"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/dialog_box_deeper.png" id="dark_dialogue"]
 
 [sub_resource type="RectangleShape2D" id="LeftWall"]
 resource_local_to_scene = true
@@ -18,13 +34,13 @@ size = Vector2(40.000000, 1400.000000)
 
 [sub_resource type="RectangleShape2D" id="Ground"]
 resource_local_to_scene = true
-size = Vector2(1180.000000, 40.000000)
+size = Vector2(4400, 40)
 
 [node name="Room106" type="Node2D"]
 script = ExtResource("script")
-position = Vector2(4813.431151, 0.000000)
+position = Vector2(4943.431151, 0)
 AreaId = "room_106"
-DisplayName = ""
+DisplayName = "教室B"
 FloorIndex = 1
 Height = 1080.0
 Definition = ExtResource("definition")
@@ -33,21 +49,11 @@ metadata/mapping_pending = false
 [node name="Exits" type="Node2D" parent="."]
 
 [node name="FrontDoor" parent="Exits" instance=ExtResource("portal")]
-position = Vector2(550.000000, 926.410835)
+position = Vector2(420, 926.4108)
 InteractionId = "room_106:Front"
 TargetAreaId = "corridor_1"
 TargetSpawnId = "Door04"
 ArrivalId = "Front"
-InteractionEnabled = true
-
-[node name="BackDoor" parent="Exits" instance=ExtResource("portal")]
-position = Vector2(1010.000000, 926.410835)
-InteractionId = "room_106:Back"
-TargetAreaId = ""
-TargetSpawnId = ""
-ArrivalId = "Back"
-InteractionEnabled = false
-metadata/mapping_pending = true
 
 [node name="Solids" type="StaticBody2D" parent="."]
 collision_layer = 1
@@ -58,11 +64,11 @@ position = Vector2(-20.000000, 540.000000)
 shape = SubResource("LeftWall")
 
 [node name="RightWall" type="CollisionShape2D" parent="Solids"]
-position = Vector2(1120.000000, 540.000000)
+position = Vector2(4340, 540)
 shape = SubResource("RightWall")
 
 [node name="Ground" type="CollisionShape2D" parent="Solids"]
-position = Vector2(550.000000, 946.410835)
+position = Vector2(2160, 1021.4108)
 shape = SubResource("Ground")
 
 [node name="Foreground" parent="." instance=ExtResource("room_foreground")]
@@ -70,3 +76,92 @@ visible = true
 position = Vector2(0, 0.000035000)
 polygon = PackedVector2Array(0, 0, 938.852133776, 0, 938.852133776, 921.000000000, 0, 921.000000000)
 uv = PackedVector2Array(4108.272695577, 0, 5047.124829353, 0, 5047.124829353, 921.000000000, 4108.272695577, 921.000000000)
+
+[node name="Artwork" type="Sprite2D" parent="."]
+z_index = -10
+texture_filter = 2
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("artwork")
+centered = false
+
+[node name="Multimedia" parent="." instance=ExtResource("puzzle_interactable")]
+position = Vector2(3900, 1001.4108)
+script = ExtResource("multimedia")
+InteractionId = "room_106:multimedia"
+RequiredFlag = "story.sheet_music.assembled"
+PuzzleScene = ExtResource("staff_puzzle")
+PuzzleId = "staff_note_106"
+SolvedFlag = "story.classroom_106.multimedia_unlocked"
+BackupArtwork = ExtResource("backup")
+
+[node name="InteractionPrompt" type="Sprite2D" parent="Multimedia"]
+visible = false
+z_index = 21
+position = Vector2(0, -145)
+scale = Vector2(0.034, 0.034)
+texture = ExtResource("prompt")
+
+[node name="Recording" type="Node" parent="."]
+script = ExtResource("recording")
+RecordingDialogue = ExtResource("npc_dialogue")
+GentleVoice = ExtResource("gentle_voice")
+AfterRecording = ExtResource("after_recording")
+RecordingDialogueBackground = ExtResource("dark_dialogue")
+
+[node name="Audio" type="AudioStreamPlayer" parent="Recording"]
+process_mode = 3
+
+[node name="Scratch" type="AudioStreamPlayer" parent="Recording"]
+process_mode = 3
+
+[node name="Overlay" type="CanvasLayer" parent="Recording"]
+layer = 8
+
+[node name="Video" type="Control" parent="Recording/Overlay"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Backdrop" type="ColorRect" parent="Recording/Overlay/Video"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.015, 0.02, 0.03, 1)
+
+[node name="CG" type="TextureRect" parent="Recording/Overlay/Video"]
+anchor_left = 0.06
+anchor_right = 0.94
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("npc_cg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SoyMilkSpawns" type="Node2D" parent="."]
+
+[node name="Point1" parent="SoyMilkSpawns" instance=ExtResource("soy_spawn")]
+position = Vector2(1300.000, 1001.4108)
+InteractionId = "room106:soy_spawn_1"
+metadata/spawn_point = true
+
+[node name="Artwork" parent="SoyMilkSpawns/Point1"]
+position = Vector2(0, -540)
+
+[node name="InteractionPrompt" parent="SoyMilkSpawns/Point1"]
+position = Vector2(0, -640)
+
+[node name="Point2" parent="SoyMilkSpawns" instance=ExtResource("soy_spawn")]
+position = Vector2(2250.000, 1001.4108)
+InteractionId = "room106:soy_spawn_2"
+metadata/spawn_point = true
+
+[node name="Artwork" parent="SoyMilkSpawns/Point2"]
+position = Vector2(0, -540)
+
+[node name="InteractionPrompt" parent="SoyMilkSpawns/Point2"]
+position = Vector2(0, -640)
+
+[node name="HideCabinet" parent="." instance=ExtResource("hiding_spot")]
+position = Vector2(3110.4, 995)
+InteractionId = "room_106:hiding"

@@ -1,5 +1,6 @@
 using Godot;
 using Nago.Contracts;
+using Nago.Dialogue;
 using Nago.Skills;
 
 namespace Nago.Interaction;
@@ -16,6 +17,19 @@ public partial class DormSecret : AudioStreamPlayer
     private bool _firstLineRead;
     private bool _secondLineRead;
     private bool _presenting;
+
+    internal Vector4I CaptureProgress() => new(_musicStarted ? 1 : 0, _heardAtTierTwo ? 1 : 0,
+        _firstLineRead ? 1 : 0, _secondLineRead ? 1 : 0);
+
+    internal void RestoreProgress(Vector4I progress)
+    {
+        _musicStarted = progress.X != 0;
+        _foundSheetMusic = _musicStarted;
+        _heardAtTierTwo = progress.Y != 0;
+        _firstLineRead = progress.Z != 0;
+        _secondLineRead = progress.W != 0;
+        if (_musicStarted && _context?.CurrentArea.AreaId == DormAreaId) Play();
+    }
 
     internal void Bind(InteractionContext context)
     {
@@ -67,9 +81,11 @@ public partial class DormSecret : AudioStreamPlayer
         try
         {
             if (!_firstLineRead)
-                _firstLineRead = await context.Game.Dialogue.ShowTextAsync("（什么声音？）", cancellationToken: cancellationToken);
+                _firstLineRead = await context.Game.Dialogue.ShowLinesAsync(
+                    [new DialogueLine { Text = "（什么声音？）", Emotion = "疑惑" }], cancellationToken);
             else
-                _secondLineRead = await context.Game.Dialogue.ShowTextAsync("（琴声…）", cancellationToken: cancellationToken);
+                _secondLineRead = await context.Game.Dialogue.ShowLinesAsync(
+                    [new DialogueLine { Text = "（琴声…）", Emotion = "平和" }], cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
         catch (Exception exception)

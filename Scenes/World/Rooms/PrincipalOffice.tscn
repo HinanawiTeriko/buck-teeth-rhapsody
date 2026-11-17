@@ -1,13 +1,18 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/DeskHidingSpot.tscn" id="hiding_spot"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/SoyMilkSpawnPoint.tscn" id="soy_spawn"]
+
 [ext_resource type="Script" path="res://Scripts/World/RoomArea.cs" id="script"]
 [ext_resource type="Resource" path="res://Resources/World/PrincipalOffice.tres" id="definition"]
 [ext_resource type="PackedScene" path="res://Scenes/Interaction/Portal.tscn" id="portal"]
 [ext_resource type="PackedScene" path="res://Scenes/World/RoomForeground.tscn" id="room_foreground"]
-[ext_resource type="Texture2D" path="res://Arts/Images/Rooms/Hall/Hall.png" id="artwork"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Rooms/Hall/hall_with_computer.png" id="artwork"]
 
 [ext_resource type="PackedScene" path="res://Scenes/Interaction/Interactable.tscn" id="interactable"]
 [ext_resource type="PackedScene" path="res://Scenes/Interaction/PuzzleInteractable.tscn" id="puzzle_interactable"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/DialogueInteractable.tscn" id="dialogue_interactable"]
 [ext_resource type="Script" path="res://Scripts/Interaction/PrincipalComputerInteractable.cs" id="computer"]
 [ext_resource type="PackedScene" path="res://Scenes/Puzzles/PrincipalComputer.tscn" id="computer_ui"]
 [ext_resource type="Script" path="res://Scripts/Interaction/PrincipalOfficeExit.cs" id="exit_script"]
@@ -36,7 +41,7 @@
 [ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/CoffeeMachineNoise.tres" id="coffee_noise"]
 [ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/DehumidifierNoise.tres" id="dehumidifier_noise"]
 [ext_resource type="Resource" path="res://Resources/Story/Scripted/PrincipalOffice/CoffeeFragmentFound.tres" id="coffee_found"]
-[ext_resource type="AudioStream" path="res://Arts/Audio/SFX/hall_door_knock.wav" id="knock"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/SFX/敲门_单声.ogg" id="knock"]
 [ext_resource type="AudioStream" path="res://Arts/Audio/SFX/hall_door_slam.wav" id="slam"]
 [ext_resource type="AudioStream" path="res://Arts/Audio/SFX/hall_door_unlatch.wav" id="unlatch"]
 
@@ -148,7 +153,8 @@ volume_db = -12.0
 
 [node name="DoorSound" type="AudioStreamPlayer" parent="Story/DoorCutscene"]
 process_mode = 3
-volume_db = -3.0
+volume_db = 0.0
+max_polyphony = 4
 
 [node name="AmbientDialogue" type="CanvasLayer" parent="Story/DoorCutscene"]
 layer = 9
@@ -157,7 +163,7 @@ visible = false
 [node name="DialogueBox" parent="Story/DoorCutscene/AmbientDialogue" instance=ExtResource("dialogue_box")]
 
 [node name="Computer" parent="." instance=ExtResource("puzzle_interactable")]
-position = Vector2(2055, 995)
+position = Vector2(2327, 995)
 script = ExtResource("computer")
 InteractionId = "hall:computer"
 DisplayName = "电脑"
@@ -168,6 +174,20 @@ InspectDialogue = ExtResource("inspect")
 ReadDialogue = ExtResource("read")
 FindKeyDialogue = ExtResource("find_key")
 SchoolRules = ExtResource("school_rules")
+
+[node name="SchoolRulesBoard" parent="." instance=ExtResource("dialogue_interactable")]
+position = Vector2(1118, 995)
+InteractionId = "hall:school_rules_board"
+DisplayName = "校规"
+RequiredFlag = "story.hall.mail_read"
+Dialogue = ExtResource("school_rules")
+
+[node name="InteractionPrompt" type="Sprite2D" parent="SchoolRulesBoard"]
+visible = false
+position = Vector2(0, -400)
+scale = Vector2(0.034, 0.034)
+z_index = 21
+texture = ExtResource("prompt")
 
 [node name="InteractionPrompt" type="Sprite2D" parent="Computer"]
 visible = false
@@ -287,3 +307,31 @@ position = Vector2(0, -134)
 scale = Vector2(0.034, 0.034)
 z_index = 21
 texture = ExtResource("prompt")
+
+[node name="SoyMilkSpawns" type="Node2D" parent="."]
+
+[node name="Point1" parent="SoyMilkSpawns" instance=ExtResource("soy_spawn")]
+position = Vector2(2740.000, 995.0000)
+InteractionId = "principaloffice:soy_spawn_1"
+metadata/spawn_point = true
+
+[node name="Artwork" parent="SoyMilkSpawns/Point1"]
+position = Vector2(0, -475)
+
+[node name="InteractionPrompt" parent="SoyMilkSpawns/Point1"]
+position = Vector2(0, -575)
+
+[node name="Point2" parent="SoyMilkSpawns" instance=ExtResource("soy_spawn")]
+position = Vector2(3850.000, 995.0000)
+InteractionId = "principaloffice:soy_spawn_2"
+metadata/spawn_point = true
+
+[node name="Artwork" parent="SoyMilkSpawns/Point2"]
+position = Vector2(0, -240)
+
+[node name="InteractionPrompt" parent="SoyMilkSpawns/Point2"]
+position = Vector2(0, -340)
+
+[node name="DeskHidingSpot" parent="." instance=ExtResource("hiding_spot")]
+position = Vector2(2055, 995)
+InteractionId = "hall:hiding"

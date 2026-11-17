@@ -6,6 +6,7 @@
 [sub_resource type="Resource" id="Line"]
 script = ExtResource("line")
 Speaker = "吴明视"
+Emotion = "紧张"
 Text = "……！"
 
 [resource]

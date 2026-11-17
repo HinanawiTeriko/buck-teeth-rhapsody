@@ -5,6 +5,7 @@
 
 [sub_resource type="Resource" id="Line"]
 script = ExtResource("line")
+PortraitPolicy = 1
 Speaker = "小纸条"
 Text = "现在太冷了，而且开起来很吵，应该不用开空调吧？（40dB）"
 

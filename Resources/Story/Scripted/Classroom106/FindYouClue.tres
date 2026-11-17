@@ -7,14 +7,26 @@
 script = ExtResource("line")
 LineId = "Dialog_class_b_01"
 Speaker = "吴明视"
-Emotion = "平和"
+Emotion = "疑惑"
 Text = "找到……你？"
+
+[sub_resource type="Resource" id="PauseBeforeClue"]
+script = ExtResource("line")
+Speaker = "吴明视"
+Emotion = "平和"
+Text = "……"
+
+[sub_resource type="Resource" id="PauseBeforeSafe"]
+script = ExtResource("line")
+Speaker = "吴明视"
+Emotion = "平和"
+Text = "……"
 
 [sub_resource type="Resource" id="Dialog_class_b_02"]
 script = ExtResource("line")
 LineId = "Dialog_class_b_02"
 Speaker = "吴明视"
-Emotion = "平和"
+Emotion = "疑惑"
 Text = "难道……学姐还有东西留在了学校里？"
 
 [sub_resource type="Resource" id="Dialog_class_b_03"]
@@ -22,7 +34,7 @@ script = ExtResource("line")
 LineId = "Dialog_class_b_03"
 Speaker = "吴明视"
 Emotion = "平和"
-Text = "对了！学姐平时会把东西放在教室的储物柜里！"
+Text = "对了！学姐平时会把东西放在宿舍的保险柜里！"
 
 [sub_resource type="Resource" id="Dialog_class_b_04"]
 script = ExtResource("line")
@@ -33,4 +45,4 @@ Text = "（……去看看吧！）"
 
 [resource]
 script = ExtResource("data")
-Lines = Array[ExtResource("line")]([SubResource("Dialog_class_b_01"), SubResource("Dialog_class_b_02"), SubResource("Dialog_class_b_03"), SubResource("Dialog_class_b_04")])
+Lines = Array[ExtResource("line")]([SubResource("PauseBeforeClue"), SubResource("Dialog_class_b_01"), SubResource("Dialog_class_b_02"), SubResource("PauseBeforeSafe"), SubResource("Dialog_class_b_03"), SubResource("Dialog_class_b_04")])

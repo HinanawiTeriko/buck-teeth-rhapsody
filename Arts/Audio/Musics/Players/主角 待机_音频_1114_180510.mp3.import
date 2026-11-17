@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://5oinsk6gerbj"
+path="res://.godot/imported/主角 待机_音频_1114_180510.mp3-0199f7a20471573c31927c7321459e20.mp3str"
+
+[deps]
+
+source_file="res://Arts/Audio/Musics/Players/主角 待机_音频_1114_180510.mp3"
+dest_files=["res://.godot/imported/主角 待机_音频_1114_180510.mp3-0199f7a20471573c31927c7321459e20.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

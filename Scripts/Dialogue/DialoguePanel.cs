@@ -28,6 +28,7 @@ public partial class DialoguePanel : Control, IDialogueService
     private Texture2D? _defaultBackground;
     private Texture2D? _backgroundTexture;
     private Label _speaker = null!;
+    private DialoguePortrait _portrait = null!;
     private RichTextLabel _text = null!;
     private Button _advance = null!;
     private Control _choices = null!;
@@ -71,6 +72,7 @@ public partial class DialoguePanel : Control, IDialogueService
         _backdrop = GetNode<TextureRect>("DialogueBox/Backdrop");
         _defaultBackground = _backdrop.Texture;
         _backdrop.Texture = BackgroundTexture ?? _defaultBackground;
+        _portrait = GetNode<DialoguePortrait>("DialogueBox/Portrait");
         _speaker = GetNode<Label>("DialogueBox/Panel/Margin/Lines/Speaker");
         _text = GetNode<RichTextLabel>("DialogueBox/Panel/Margin/Lines/Text");
         _text.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
@@ -136,6 +138,15 @@ public partial class DialoguePanel : Control, IDialogueService
         DialogueLine line = _lines[_index];
         line.Text = text ?? "";
         if (speaker != null) line.Speaker = speaker;
+        RenderLine();
+        return true;
+    }
+
+    /// <summary>替换当前台词及完整情绪等元数据，适用于在同一面板内切换调查对象。</summary>
+    public bool SetCurrentLine(DialogueLine line)
+    {
+        if (!IsActive || _index < 0 || _index >= _lines.Count) return false;
+        _lines[_index] = CloneLine(line);
         RenderLine();
         return true;
     }
@@ -263,6 +274,7 @@ public partial class DialoguePanel : Control, IDialogueService
             finally
             {
                 Hide();
+                _portrait.Clear();
                 _choices.Hide();
                 if (_advance.IsInsideTree()) _advance.ReleaseFocus();
                 _hasChoices = false;
@@ -293,6 +305,7 @@ public partial class DialoguePanel : Control, IDialogueService
     {
         if (_lines.Count == 0 || _index < 0 || _index >= _lines.Count) return;
         DialogueLine line = _lines[_index];
+        _portrait.ShowLine(line);
         _choices.Hide();
         _advance.Show();
         _speaker.Text = string.IsNullOrWhiteSpace(line.Speaker) ? DefaultSpeaker : line.Speaker;
@@ -316,6 +329,7 @@ public partial class DialoguePanel : Control, IDialogueService
         {
             LineId = line.LineId,
             Emotion = line.Emotion,
+            PortraitPolicy = line.PortraitPolicy,
             TextColor = line.TextColor,
             UseBbcode = line.UseBbcode,
             Speaker = line.Speaker ?? "",

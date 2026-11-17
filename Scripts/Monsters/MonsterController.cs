@@ -18,6 +18,8 @@ public partial class MonsterController : CharacterBody2D
     /// <summary>怪物抵达目标入口时发出。</summary>
     [Signal] public delegate void TransitionFollowRequestedEventHandler();
     [Signal] public delegate void DisengagedEventHandler();
+    /// <summary>当面看见玩家躲藏后，走到对应柜子／桌下时触发失败。</summary>
+    [Signal] public delegate void HidingPlayerCaughtEventHandler();
 
     /// <summary>巡逻速度；默认低于玩家的 420 像素／秒。</summary>
     [Export] public float PatrolSpeed { get; set; } = 160f;
@@ -47,6 +49,8 @@ public partial class MonsterController : CharacterBody2D
     [Export] public StringName WalkAnimation { get; set; } = "walk";
     /// <summary>动画资源的奔跑键；后续可在 Monster.tscn 中替换 SpriteFrames。</summary>
     [Export] public StringName RunAnimation { get; set; } = "run";
+    /// <summary>未看见入柜的怪物进门丢失目标后，等多久离开房间。</summary>
+    [Export(PropertyHint.Range, "0,3,0.05")] public float HiddenTargetLeaveDelay { get; set; } = 0.5f;
 
     public MonsterState State { get; private set; } = MonsterState.Idle;
     public AnimatedSprite2D Sprite { get; private set; } = null!;
@@ -77,6 +81,13 @@ public partial class MonsterController : CharacterBody2D
     private bool _transitionKeepPatrolTarget;
     private CollisionShape2D? _collision;
     private WorldController? _world;
+    private string _witnessedHidingArea = "";
+    private Vector2 _witnessedHidingPosition;
+    private float _hiddenLostRemaining;
+    private string _returnAreaId = "";
+    private Vector2 _returnPosition;
+    /// <summary>隐藏目标脱战时保留进入前区域与门口，0.5 秒后原路返回。</summary>
+    public bool IsSearchingHidingSpot => State == MonsterState.SearchingHidingSpot;
 
     public override void _Ready()
     {
@@ -115,6 +126,7 @@ public partial class MonsterController : CharacterBody2D
 
     private void RestartPatrol(Vector2 position, string areaId)
     {
+        _witnessedHidingArea = "";
         _scriptedPursuit = false;
         IsAwaitingScriptedPursuit = false;
         GlobalPosition = position;
@@ -134,6 +146,36 @@ public partial class MonsterController : CharacterBody2D
     public override void _PhysicsProcess(double delta)
     {
         if (IsAwaitingScriptedPursuit) return;
+        if (State == MonsterState.HiddenTargetLost)
+        {
+            if (Target is { IsHidden: false } emerged && CanDetectTarget(emerged))
+            {
+                SetState(MonsterState.Chasing);
+                return;
+            }
+            StopMoving();
+            _hiddenLostRemaining -= (float)delta;
+            if (_hiddenLostRemaining <= 0)
+            {
+                GlobalPosition = _returnPosition;
+                SetAreaContext(_returnAreaId);
+                ResumePatrolFromNearestMarker();
+            }
+            return;
+        }
+        if (Target is { } hidingTarget && hidingTarget.IsHidden && !hidingTarget.DebugInvincible
+            && CurrentAreaId == TargetAreaId && _witnessedHidingArea == CurrentAreaId)
+        {
+            SetState(MonsterState.SearchingHidingSpot);
+            if (GlobalPosition.DistanceTo(_witnessedHidingPosition) <= Mathf.Max(1, MarkerArrivalDistance))
+            {
+                StopMoving();
+                EmitSignal(SignalName.HidingPlayerCaught);
+            }
+            else MoveTowards(_witnessedHidingPosition, ChaseSpeed, RunAnimation);
+            return;
+        }
+        if (State == MonsterState.SearchingHidingSpot) SetState(MonsterState.Chasing);
         if (_scriptedPursuit && Target is { } scriptedTarget)
         {
             if (ShouldDisengage(scriptedTarget))
@@ -274,6 +316,8 @@ public partial class MonsterController : CharacterBody2D
 
     private void CompletePortalTransition()
     {
+        string sourceAreaId = CurrentAreaId;
+        Vector2 sourcePortalPosition = _transitionPortalPosition;
         GlobalPosition = _transitionArrivalPosition;
         StopMoving();
         SetAreaContext(_transitionDestinationAreaId);
@@ -283,7 +327,15 @@ public partial class MonsterController : CharacterBody2D
         // 进门后按新的区域与索敌范围重新确认仇恨。
         if (!resumePatrol)
         {
-            if (Target != null && CanDetectTarget(Target))
+            if (Target is { IsHidden: true, DebugInvincible: false } && _witnessedHidingArea != CurrentAreaId)
+            {
+                _scriptedPursuit = false;
+                _returnAreaId = sourceAreaId;
+                _returnPosition = sourcePortalPosition;
+                _hiddenLostRemaining = HiddenTargetLeaveDelay;
+                SetState(MonsterState.HiddenTargetLost);
+            }
+            else if (Target != null && CanDetectTarget(Target))
                 SetState(MonsterState.Chasing);
             else
                 Disengage();
@@ -303,6 +355,18 @@ public partial class MonsterController : CharacterBody2D
 
     /// <summary>显式指定目标，供 WorldController 或怪物管理器在场景集成时注入。</summary>
     public void SetTarget(PlayerController? target) => Target = target;
+
+    /// <summary>入柜动作只在同一区域视为被看见；跨区域的追击仍继续到门，再判断是否能找到玩家。</summary>
+    internal void ObserveHiding(PlayerController player, string areaId, Vector2 position)
+    {
+        _witnessedHidingArea = "";
+        if (IsAwaitingScriptedPursuit || player.DebugInvincible || CurrentAreaId != areaId
+            || (State != MonsterState.Chasing && !CanDetectTarget(player))) return;
+        Target = player;
+        _witnessedHidingArea = areaId;
+        _witnessedHidingPosition = position;
+        if (!IsPortalTransitionPending) SetState(MonsterState.SearchingHidingSpot);
+    }
 
     /// <summary>设置怪物当前所属区域；区域转移完成前不会提前更新。</summary>
     public void SetAreaContext(string areaId)
@@ -329,6 +393,7 @@ public partial class MonsterController : CharacterBody2D
 
     internal void BeginScriptedPursuit(PlayerController target, string areaId, Vector2 position)
     {
+        _witnessedHidingArea = "";
         IsAwaitingScriptedPursuit = false;
         ClearPortalTransition();
         StopMoving();
@@ -342,6 +407,7 @@ public partial class MonsterController : CharacterBody2D
 
     internal void AwaitScriptedPursuit()
     {
+        _witnessedHidingArea = "";
         _scriptedPursuit = false;
         IsAwaitingScriptedPursuit = true;
         ClearPortalTransition();
@@ -353,6 +419,7 @@ public partial class MonsterController : CharacterBody2D
     /// <summary>立即清除锁定并回到巡逻；区域外停用时不销毁怪物实例。</summary>
     public void Disengage()
     {
+        _witnessedHidingArea = "";
         _scriptedPursuit = false;
         ClearPortalTransition();
         StopMoving();

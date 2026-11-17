@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://batsphr7vslcv"]
 
+[ext_resource type="PackedScene" path="res://Scenes/Audio/MonsterAnimationAudio.tscn" id="animation_audio"]
+
 [ext_resource type="Script" uid="uid://ck5i7yy85sil4" path="res://Scripts/Monsters/MonsterController.cs" id="1_controller"]
 [ext_resource type="Texture2D" uid="uid://b3ycxh71s8yai" path="res://Arts/Images/Monsters/monster_run_Sheet.png" id="3_p7ybc"]
 [ext_resource type="Texture2D" uid="uid://bmodbi18ajavy" path="res://Arts/Images/Monsters/monster_walk_Sheet.png" id="4_r212c"]
@@ -612,3 +614,5 @@ shape = SubResource("RectangleShape2D_2ho3i")
 
 [node name="DetectionAnchor" type="Marker2D" parent="." unique_id=141979932]
 position = Vector2(0, -64)
+
+[node name="AnimationAudio" parent="." instance=ExtResource("animation_audio")]

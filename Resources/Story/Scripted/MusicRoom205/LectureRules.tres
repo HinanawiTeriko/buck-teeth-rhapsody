@@ -5,7 +5,8 @@
 
 [sub_resource type="Resource" id="Line"]
 script = ExtResource("line")
-Speaker = "小纸条"
+PortraitPolicy = 1
+Speaker = "公告栏"
 UseBbcode = true
 Text = "课堂守则：合唱音量必须大于[color=#ff4545]110[/color]分贝"
 

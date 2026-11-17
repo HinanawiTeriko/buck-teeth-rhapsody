@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Scripts/Inventory/ItemDefinition.cs" id="item"]
 
-[ext_resource type="Texture2D" path="res://Arts/Images/Objects/soy_milk_placeholder.png" id="art"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/豆奶.png" id="art"]
 
 [resource]
 script = ExtResource("item")

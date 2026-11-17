@@ -96,7 +96,7 @@ public partial class SoyMilkBag : Control
         {
             bool? drink = await game.ItemCloseUp.ShowOverlayAsync(SoyMilk, token =>
                 game.Dialogue.ShowChoiceOverItemAsync(
-                    [new DialogueLine { Text = "（一瓶豆奶）" }, new DialogueLine { Text = "（要喝吗）" }],
+                    [new DialogueLine { Text = "（一瓶豆奶）", Emotion = "平和" }, new DialogueLine { Text = "（要喝吗）", Emotion = "平和" }],
                     "（吨吨吨）", "还是算了", token), cancellationToken);
             if (drink == true && game.Inventory.TryRemove(SoyMilk.ItemId))
                 game.Skills.RefillEnergy(SoyMilk.PerceptionRestore);

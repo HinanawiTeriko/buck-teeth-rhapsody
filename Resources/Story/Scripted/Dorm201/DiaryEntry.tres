@@ -5,10 +5,12 @@
 
 [sub_resource type="Resource" id="FirstPage"]
 script = ExtResource("line")
+PortraitPolicy = 1
 Text = "“2001年5月27日”\n今天和爸妈一起去看了音乐会！台上唱着歌的叔叔阿姨好耀眼啊！"
 
 [sub_resource type="Resource" id="SecondPage"]
 script = ExtResource("line")
+PortraitPolicy = 1
 Text = "等我长大了，也可以成为像他们一样的人吗？\n好期待那一天！我也要像他们一样，在台上这样唱歌！”"
 
 [resource]

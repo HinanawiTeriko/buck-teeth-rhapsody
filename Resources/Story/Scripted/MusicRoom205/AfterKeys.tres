@@ -6,16 +6,22 @@
 [sub_resource type="Resource" id="Dialog_music_room_04"]
 script = ExtResource("line")
 LineId = "Dialog_music_room_04"
+Speaker = "吴明视"
+Emotion = "疑惑"
 Text = "这是什么？"
 
 [sub_resource type="Resource" id="Dialog_music_room_05"]
 script = ExtResource("line")
 LineId = "Dialog_music_room_05"
-Text = "……今天一切都有点奇怪。"
+Speaker = "吴明视"
+Emotion = "紧张"
+Text = "今天一切都有点奇怪。"
 
 [sub_resource type="Resource" id="Dialog_music_room_06"]
 script = ExtResource("line")
 LineId = "Dialog_music_room_06"
+Speaker = "吴明视"
+Emotion = "紧张"
 Text = "也许是我记错上课时间了，我应该回宿舍睡觉。"
 
 [resource]

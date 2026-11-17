@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Inventory/SoyMilkSpawner.cs" id="script"]
+
+[node name="SoyMilkSpawner" type="Node"]
+script = ExtResource("script")

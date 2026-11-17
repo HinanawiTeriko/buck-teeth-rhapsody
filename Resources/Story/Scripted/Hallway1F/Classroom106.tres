@@ -6,6 +6,7 @@
 [sub_resource type="Resource" id="Classroom106"]
 script = ExtResource("line")
 Speaker = "吴明视"
+Emotion = "平和"
 Text = "这是学姐的教室。"
 
 [resource]

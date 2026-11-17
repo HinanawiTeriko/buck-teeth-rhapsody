@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Tests/Fixtures/Dorm101EndingTest.cs" id="test"]
+[ext_resource type="PackedScene" path="res://Scenes/Game.tscn" id="game"]
+
+[node name="Dorm101EndingTest" type="Node"]
+process_mode = 3
+script = ExtResource("test")
+
+[node name="Game" parent="." instance=ExtResource("game")]
+process_mode = 1

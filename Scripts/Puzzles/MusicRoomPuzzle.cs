@@ -47,6 +47,15 @@ public partial class MusicRoomPuzzle : Node2D
         Highlight(-1);
     }
 
+    internal Vector3I CaptureProgress() => new(_progress, _introRead ? 1 : 0, _afterKeysRead ? 1 : 0);
+
+    internal void RestoreProgress(Vector3I progress)
+    {
+        _progress = Math.Clamp(progress.X, 0, NoteSequence.Length);
+        _introRead = progress.Y != 0;
+        _afterKeysRead = progress.Z != 0;
+    }
+
     internal void Bind(InteractionContext context)
     {
         _context = context;

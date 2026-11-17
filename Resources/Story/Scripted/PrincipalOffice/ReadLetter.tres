@@ -29,10 +29,11 @@ script = ExtResource("line")
 LineId = "Dialog_hall_2f_run_11"
 Speaker = "吴明视"
 Emotion = "苦笑"
-Text = "……哼。"
+Text = "哼。"
 
 [sub_resource type="Resource" id="AfterReading"]
 script = ExtResource("line")
+Emotion = "苦笑"
 Text = "……"
 
 [resource]

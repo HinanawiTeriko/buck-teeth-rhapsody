@@ -5,18 +5,22 @@
 
 [sub_resource type="Resource" id="AfterExit1"]
 script = ExtResource("line")
+Emotion = "平和"
 Text = "终于出来了……"
 
 [sub_resource type="Resource" id="AfterExit2"]
 script = ExtResource("line")
+Emotion = "平和"
 Text = "乐谱还缺了一些……它们会在哪里呢？"
 
 [sub_resource type="Resource" id="AfterExit3"]
 script = ExtResource("line")
+Emotion = "平和"
 Text = "对了——教室！"
 
 [sub_resource type="Resource" id="AfterExit4"]
 script = ExtResource("line")
+Emotion = "苦笑"
 Text = "下去看看有没有人在教室吧，希望不会再碰到那个东西。"
 
 [resource]

@@ -15,7 +15,8 @@
 [ext_resource type="Script" uid="uid://6ed18xtd4nq8" path="res://Scripts/World/CorridorArea.cs" id="script"]
 
 [ext_resource type="Script" path="res://Scripts/World/CorridorPassageBlock.cs" id="passage"]
-[ext_resource type="Script" path="res://Scripts/Interaction/DialogueOnlyPortal.cs" id="look_only"]
+[ext_resource type="Script" path="res://Scripts/Interaction/Classroom106Entrance.cs" id="classroom_entrance"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
 [ext_resource type="Resource" path="res://Resources/Story/Scripted/Hallway1F/Classroom106.tres" id="classroom_106"]
 
 [sub_resource type="RectangleShape2D" id="LeftWall"]
@@ -49,66 +50,17 @@ centered = false
 
 [node name="Doors" type="Node2D" parent="." unique_id=79441418]
 
-[node name="Door01" parent="Doors" unique_id=552632253 instance=ExtResource("portal")]
-position = Vector2(609.48083, 926.4108)
-TargetAreaId = "room_WC1"
-TargetSpawnId = "Front"
-ArrivalId = "Door01"
-ArrivalOffset = Vector2(0, 0)
-InteractionId = "corridor_1:Door01"
-metadata/source_pixel_x = 1000
-metadata/doorplate = "WC1"
-metadata/mapping_pending = false
-
-[node name="Door02" parent="Doors" unique_id=1318367864 instance=ExtResource("portal")]
-position = Vector2(1462.7539, 926.4108)
-TargetAreaId = ""
-TargetSpawnId = ""
-ArrivalId = "Door02"
-ArrivalOffset = Vector2(0, 0)
-InteractionId = "corridor_1:Door02"
-InteractionEnabled = false
-metadata/source_pixel_x = 2400
-metadata/doorplate = ""
-metadata/mapping_pending = true
-
-[node name="Door03" parent="Doors" unique_id=1917069346 instance=ExtResource("portal")]
-position = Vector2(2803.6118, 926.4108)
-TargetAreaId = ""
-TargetSpawnId = ""
-ArrivalId = "Door03"
-ArrivalOffset = Vector2(0, 0)
-InteractionId = "corridor_1:Door03"
-InteractionEnabled = false
-metadata/source_pixel_x = 4600
-metadata/doorplate = ""
-metadata/mapping_pending = true
-
 [node name="Door04" parent="Doors" unique_id=167025536 instance=ExtResource("portal")]
-script = ExtResource("look_only")
-AllowsMonsterTravel = false
-Dialogue = ExtResource("classroom_106")
-position = Vector2(5363.431, 926.4108)
+script = ExtResource("classroom_entrance")
+BeforeAssembly = ExtResource("classroom_106")
 TargetAreaId = "room_106"
 TargetSpawnId = "Front"
 ArrivalId = "Door04"
-ArrivalOffset = Vector2(0, 0)
+position = Vector2(5363.431, 926.4108)
 InteractionId = "corridor_1:Door04"
 metadata/source_pixel_x = 8800
 metadata/doorplate = "106"
 metadata/mapping_pending = false
-
-[node name="Door05" parent="Doors" unique_id=436217668 instance=ExtResource("portal")]
-position = Vector2(6308.1265, 926.4108)
-TargetAreaId = ""
-TargetSpawnId = ""
-ArrivalId = "Door05"
-ArrivalOffset = Vector2(0, 0)
-InteractionId = "corridor_1:Door05"
-InteractionEnabled = false
-metadata/source_pixel_x = 10350
-metadata/doorplate = ""
-metadata/mapping_pending = true
 
 [node name="Door06" parent="Doors" unique_id=2098476125 instance=ExtResource("portal")]
 position = Vector2(8551.016, 926.4108)
@@ -121,59 +73,13 @@ metadata/source_pixel_x = 14030
 metadata/doorplate = "105"
 metadata/mapping_pending = false
 
-[node name="Door07" parent="Doors" unique_id=1192340354 instance=ExtResource("portal")]
-position = Vector2(10990.327, 926.4108)
-TargetAreaId = "room_104"
-TargetSpawnId = "Front"
-ArrivalId = "Door07"
-ArrivalOffset = Vector2(0, 0)
-InteractionId = "corridor_1:Door07"
-metadata/source_pixel_x = 17860
-metadata/doorplate = "104"
-metadata/mapping_pending = false
-
-[node name="Door08" parent="Doors" unique_id=70296212 instance=ExtResource("portal")]
-position = Vector2(13432, 926)
-TargetAreaId = ""
-TargetSpawnId = ""
-ArrivalId = "Door08"
-ArrivalOffset = Vector2(0, 0)
-InteractionId = "corridor_1:Door08"
-InteractionEnabled = false
-metadata/source_pixel_x = 21920
-metadata/doorplate = ""
-metadata/mapping_pending = true
-
-[node name="Door09" parent="Doors" unique_id=1575264891 instance=ExtResource("portal")]
-position = Vector2(14569, 926)
-TargetAreaId = "room_103"
-TargetSpawnId = "Front"
-ArrivalId = "Door09"
-ArrivalOffset = Vector2(0, 0)
-InteractionId = "corridor_1:Door09"
-metadata/source_pixel_x = 23750
-metadata/doorplate = "103"
-metadata/mapping_pending = false
-
-[node name="Door10" parent="Doors" unique_id=1863216124 instance=ExtResource("portal")]
-position = Vector2(17317, 926)
-TargetAreaId = "room_102"
-TargetSpawnId = "Front"
-ArrivalId = "Door10"
-ArrivalOffset = Vector2(0, 0)
-InteractionId = "corridor_1:Door10"
-metadata/source_pixel_x = 28200
-metadata/doorplate = "102"
-metadata/mapping_pending = false
-
-[node name="Door11" parent="Doors" unique_id=1263604325 instance=ExtResource("portal")]
-position = Vector2(18710, 926)
+[node name="Door11" parent="Doors" instance=ExtResource("portal")]
+position = Vector2(18467.268623, 926.4108)
 TargetAreaId = "room_101"
 TargetSpawnId = "Front"
 ArrivalId = "Door11"
-ArrivalOffset = Vector2(0, 0)
+RequiredFlag = "story.classroom_106.recording_watched"
 InteractionId = "corridor_1:Door11"
-metadata/source_pixel_x = 30300
 metadata/doorplate = "101"
 metadata/mapping_pending = false
 

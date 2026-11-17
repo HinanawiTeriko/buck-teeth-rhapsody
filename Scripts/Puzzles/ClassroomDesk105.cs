@@ -25,7 +25,7 @@ public partial class ClassroomDesk105 : PuzzleBase
         _artwork = GetNode<TextureRect>("DeskFrame/Surface/Artwork");
         var controls = GetNode<Control>("DeskFrame/Surface/Hotspots");
         _notes = controls.GetNode<Control>("Notes");
-        Button[] hotspots = [.. _notes.GetChildren().OfType<Button>(), controls.GetNode<Button>("Scratches")];
+        Button[] hotspots = [.. _notes.GetChildren().OfType<Button>()];
         if (hotspots.Length != Captions.Lines.Count)
             throw new InvalidOperationException("The desk needs one caption for each hotspot.");
         for (int i = 0; i < hotspots.Length; i++)
@@ -75,7 +75,7 @@ public partial class ClassroomDesk105 : PuzzleBase
     {
         if (!IsRunning || _closing) return;
         if (_captionPlayback.IsCompleted) _captionPlayback = PlayCaptionAsync(caption);
-        else Context.Game.Dialogue.SetCurrentText(caption.Text, caption.Speaker);
+        else Context.Game.Dialogue.SetCurrentLine(caption);
     }
 
     private async Task PlayCaptionAsync(DialogueLine caption)

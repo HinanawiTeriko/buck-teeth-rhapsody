@@ -5,88 +5,109 @@
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_01"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_01"
 Speaker = "角色A"
 Text = "哎，她的桌子居然已经被人划成这样了！没意思，还以为能做头一个划花她桌子的呢。"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_02"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_02"
 Speaker = "角色C"
 Text = "哎呀别想那么多了，再者说，我们现在不是要让这桌子变得更花吗！"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_03"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_03"
 Speaker = "角色A"
-Text = "哎对，快快快，这张贴中间……哈哈哈哈对对对就是那儿"
+Text = "哎对，快快快，这张贴中间……哈哈哈哈对对对就是那儿——"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_04"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_04"
 Speaker = "角色B"
 Text = "她今天又去音乐教室了哦。你说她是不是真觉得自己能唱歌啊？"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_05"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_05"
 Speaker = "角色C"
 Text = "就她？上次音乐课她一张嘴我都替她尴尬。那两颗牙都快戳到麦克风上了。"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_06"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_06"
 Speaker = "角色A"
 Text = "我写'你不戴口罩我都不好意思说你是我们班的'——哈哈哈哈是不是很绝？"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_07"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_07"
 Speaker = "角色B"
 Text = "嘘——别笑那么大声！……不过她明天来了看到这些，表情一定超——"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_08"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_08"
 Speaker = "角色C"
-Text = "哎，你说她会不会哭啊？上次我只是看了她一眼她就低着头走了。真该看看她那表情啧啧啧……可好玩了！"
+Text = "哎，你说她会不会哭啊？上次我只是看了她一眼她就低着头走了。真该看看她那表情，啧啧啧……可好玩了！"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_09"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_09"
 Speaker = "角色A"
-Text = "管她呢。反正她也不敢说什么。快贴完了，最后这张写……"
+Text = "管她呢。反正她也不敢说什么。快贴完了，最后这张写——"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_10"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_10"
 Speaker = "角色B"
 Text = "写明天还会有新的吧。嘻嘻，让她今晚睡不着觉。"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_11"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_11"
 Speaker = "角色A"
 Text = "哎，我们再多刻几道划痕吧，她这书桌还能再脏些！"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_12"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_12"
 Speaker = "角色C"
 Text = "好哇！脏点多好！"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_13"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_13"
 Speaker = "角色B"
-Text = "那我来划！……好了！这四条痕迹又深又长，她肯定盖不住！"
+Text = "那我来划！"
+
+[sub_resource type="Resource" id="Dialog_class_b_audio_13_after"]
+script = ExtResource("line")
+PortraitPolicy = 2
+LineId = "Dialog_class_b_audio_13_after"
+Speaker = "角色B"
+Text = "……好了！这四条痕迹又深又长，她肯定盖不住！"
 
 [sub_resource type="Resource" id="Dialog_class_b_audio_14"]
 script = ExtResource("line")
+PortraitPolicy = 2
 LineId = "Dialog_class_b_audio_14"
 Speaker = "三人"
 Text = "走吧走吧……明天看她反应……哈哈哈快走……"
 
 [resource]
 script = ExtResource("data")
-Lines = Array[ExtResource("line")]([SubResource("Dialog_class_b_audio_01"), SubResource("Dialog_class_b_audio_02"), SubResource("Dialog_class_b_audio_03"), SubResource("Dialog_class_b_audio_04"), SubResource("Dialog_class_b_audio_05"), SubResource("Dialog_class_b_audio_06"), SubResource("Dialog_class_b_audio_07"), SubResource("Dialog_class_b_audio_08"), SubResource("Dialog_class_b_audio_09"), SubResource("Dialog_class_b_audio_10"), SubResource("Dialog_class_b_audio_11"), SubResource("Dialog_class_b_audio_12"), SubResource("Dialog_class_b_audio_13"), SubResource("Dialog_class_b_audio_14")])
+Lines = Array[ExtResource("line")]([SubResource("Dialog_class_b_audio_01"), SubResource("Dialog_class_b_audio_02"), SubResource("Dialog_class_b_audio_03"), SubResource("Dialog_class_b_audio_04"), SubResource("Dialog_class_b_audio_05"), SubResource("Dialog_class_b_audio_06"), SubResource("Dialog_class_b_audio_07"), SubResource("Dialog_class_b_audio_08"), SubResource("Dialog_class_b_audio_09"), SubResource("Dialog_class_b_audio_10"), SubResource("Dialog_class_b_audio_11"), SubResource("Dialog_class_b_audio_12"), SubResource("Dialog_class_b_audio_13"), SubResource("Dialog_class_b_audio_13_after"), SubResource("Dialog_class_b_audio_14")])

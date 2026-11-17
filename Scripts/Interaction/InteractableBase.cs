@@ -37,6 +37,8 @@ public partial class InteractableBase : Area2D, IInteractable
     [Export] public string CompletionFlag { get; set; } = "";
     /// <summary>是否显示场景中已有的 FocusOutline；默认关闭，不额外添加画面元素。</summary>
     [Export] public bool ShowFocusOutline { get; set; }
+    /// <summary>每次交互结束后，同一物件暂时忽略 F 的秒数；提示显示为灰色。</summary>
+    [Export(PropertyHint.Range, "0,2,0.05")] public double InteractionCooldownSeconds { get; set; } = 0.5;
 
     /// <summary>有 InteractionPrompt 节点时，显示提示并允许交互的最大水平距离。</summary>
     [Export(PropertyHint.Range, "1,1500,1,or_greater")] public float InteractionPromptDistance { get; set; } = 160f;
@@ -44,11 +46,19 @@ public partial class InteractableBase : Area2D, IInteractable
     /// <summary>距离判定使用的世界锚点；普通物品沿用节点位置，门／楼梯可随地板投影。</summary>
     public virtual Vector2 InteractionPosition => GlobalPosition;
 
-    // _busy 防同一对象重入；_completed 仅对当前保留实例有效，不写入磁盘。
+    internal bool IsCompleted => _completed;
+    internal void RestoreCompleted() => _completed = true;
+
+    // _busy 防同一对象重入。
     private bool _busy;
     private bool _completed;
     private Line2D? _outline;
     private Sprite2D? _interactionPrompt;
+    private ulong _cooldownUntil;
+    private bool _promptAvailabilityProbe;
+    private bool _focused;
+    /// <summary>只作用于本物件，按实时时间计时，不冻结其他交互物。</summary>
+    public bool IsCoolingDown => Time.GetTicksMsec() < _cooldownUntil;
 
     /// <summary>缓存可选描边，初始关闭焦点；可在编辑器中执行而不依赖游戏上下文。</summary>
     public override void _Ready()
@@ -61,7 +71,7 @@ public partial class InteractableBase : Area2D, IInteractable
 
     /// <summary>业务可用性检查；距离和物理重叠由 IsPlayerInRange 单独检查。</summary>
     public virtual bool CanInteract(InteractionContext context) =>
-        InteractionEnabled && !_busy && !(OneShot && _completed) && IsInsideTree() && IsVisibleInTree()
+        InteractionEnabled && !_busy && (_promptAvailabilityProbe || !IsCoolingDown) && !(OneShot && _completed) && IsInsideTree() && IsVisibleInTree()
         && (string.IsNullOrEmpty(RequiredFlag) || context.State.HasFlag(RequiredFlag))
         && (string.IsNullOrEmpty(RequiredItemId) || context.Inventory.Contains(RequiredItemId));
 
@@ -79,7 +89,30 @@ public partial class InteractableBase : Area2D, IInteractable
 
     internal void SetPromptVisible(bool visible)
     {
-        if (_interactionPrompt != null) _interactionPrompt.Visible = visible;
+        if (_interactionPrompt == null) return;
+        _interactionPrompt.Visible = visible;
+        UpdatePromptTint();
+    }
+
+    // 同一派生类的条件仍需用于提示显示，冷却只令提示置灰。同步探测不执行交互或产生异步等待。
+    internal bool CanDisplayPrompt(InteractionContext context)
+    {
+        _promptAvailabilityProbe = true;
+        try { return CanInteract(context); }
+        finally { _promptAvailabilityProbe = false; }
+    }
+
+    internal void BeginCooldown()
+    {
+        _cooldownUntil = Time.GetTicksMsec() + (ulong)(Math.Max(0, InteractionCooldownSeconds) * 1000);
+        UpdatePromptTint();
+    }
+
+    private void UpdatePromptTint()
+    {
+        if (_interactionPrompt == null) return;
+        _interactionPrompt.SelfModulate = IsCoolingDown ? new Color(.4f, .4f, .4f, .65f)
+            : new Color(1, 1, 1, _focused ? 1f : .5f);
     }
 
     /// <summary>默认返回静态提示，派生类可根据上下文生成内容。</summary>
@@ -88,13 +121,9 @@ public partial class InteractableBase : Area2D, IInteractable
     /// <summary>仅切换可选描边的可见性；不影响物理检测或交互条件。</summary>
     public void SetFocused(bool focused)
     {
+        _focused = focused;
         if (GodotObject.IsInstanceValid(_outline)) _outline!.Visible = ShowFocusOutline && focused;
-        if (_interactionPrompt != null)
-        {
-            Color tint = _interactionPrompt.SelfModulate;
-            tint.A = focused ? 1f : 0.5f;
-            _interactionPrompt.SelfModulate = tint;
-        }
+        UpdatePromptTint();
     }
 
     /// <summary>保留旧内容调用入口，仅更新数据，不恢复已移除的占位文字。</summary>
@@ -127,6 +156,7 @@ public partial class InteractableBase : Area2D, IInteractable
         {
             // 异常或取消也须复位，避免该对象永久停留在忙碌状态。
             _busy = false;
+            BeginCooldown();
         }
     }
 

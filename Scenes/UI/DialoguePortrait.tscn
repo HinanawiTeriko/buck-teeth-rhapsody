@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialoguePortrait.cs" id="script"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Players/players/平和.png" id="calm"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Players/players/疑惑.png" id="confused"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Players/players/紧张.png" id="tense"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Players/players/应激.png" id="startled"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Players/players/苦笑.png" id="wry"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Players/players/悲伤.png" id="sad"]
+
+[sub_resource type="AtlasTexture" id="Calm"]
+atlas = ExtResource("calm")
+region = Rect2(560, 100, 1440, 1850)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Confused"]
+atlas = ExtResource("confused")
+region = Rect2(560, 100, 1440, 1850)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Tense"]
+atlas = ExtResource("tense")
+region = Rect2(560, 100, 1440, 1850)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Startled"]
+atlas = ExtResource("startled")
+region = Rect2(560, 100, 1440, 1850)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Wry"]
+atlas = ExtResource("wry")
+region = Rect2(560, 100, 1440, 1850)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Sad"]
+atlas = ExtResource("sad")
+region = Rect2(560, 100, 1440, 1850)
+filter_clip = true
+
+[node name="Portrait" type="TextureRect"]
+visible = false
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("script")
+Expressions = Dictionary[String, Texture2D]({
+"平和": SubResource("Calm"),
+"疑惑": SubResource("Confused"),
+"紧张": SubResource("Tense"),
+"应激": SubResource("Startled"),
+"苦笑": SubResource("Wry"),
+"悲伤": SubResource("Sad"),
+"悲哀": SubResource("Sad"),
+"感动（用悲哀的差分）": SubResource("Sad")
+})

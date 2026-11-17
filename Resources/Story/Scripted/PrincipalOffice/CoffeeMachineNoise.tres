@@ -5,6 +5,7 @@
 
 [sub_resource type="Resource" id="Line"]
 script = ExtResource("line")
+PortraitPolicy = 1
 Speaker = "小纸条"
 Text = "噪声过大，等待检修，在此纸被撕除之前请勿开机（78dB）"
 

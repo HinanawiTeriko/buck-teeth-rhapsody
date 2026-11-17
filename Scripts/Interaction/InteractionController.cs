@@ -74,9 +74,9 @@ public partial class InteractionController : Node
         foreach (InteractableBase item in _interactables)
         {
             if (!GodotObject.IsInstanceValid(item)) continue;
-            bool inRange = item.CanInteract(_context) && item.IsPlayerInRange(_context);
+            bool inRange = item.CanDisplayPrompt(_context) && item.IsPlayerInRange(_context);
             item.SetPromptVisible(inRange);
-            if (!inRange) continue;
+            if (!inRange || item.IsCoolingDown) continue;
             // 比较平方距离即可，无需对每个候选执行平方根。
             float distance = item.InteractionPosition.DistanceSquaredTo(_context.Player.GlobalPosition);
             if (distance >= nearestDistance) continue;

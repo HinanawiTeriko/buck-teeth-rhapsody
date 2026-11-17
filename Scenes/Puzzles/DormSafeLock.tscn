@@ -1,0 +1,279 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Puzzles/DormSafeLock.cs" id="script"]
+[ext_resource type="Theme" path="res://Resources/UI/PrototypeTheme.tres" id="theme"]
+[ext_resource type="Resource" path="res://Resources/Items/Record.tres" id="record"]
+[ext_resource type="Resource" path="res://Resources/Items/Letter.tres" id="letter"]
+[ext_resource type="Resource" path="res://Resources/Story/Scripted/Dorm101/SeniorLetter.tres" id="text"]
+
+[node name="DormSafeLock" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+PuzzleId = "dorm_101_safe"
+Fullscreen = true
+Combination = "1131"
+Record = ExtResource("record")
+Letter = ExtResource("letter")
+LetterText = ExtResource("text")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.025, 0.035, 0.055, 1)
+
+[node name="LockView" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="LockView"]
+anchor_left = 0.22
+anchor_top = 0.15
+anchor_right = 0.78
+anchor_bottom = 0.84
+
+[node name="Title" type="Label" parent="LockView/Panel"]
+anchor_left = 0.1
+anchor_top = 0.05
+anchor_right = 0.9
+anchor_bottom = 0.15
+text = "保险柜"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 42
+
+[node name="Wheels" type="HBoxContainer" parent="LockView/Panel"]
+anchor_left = 0.10
+anchor_top = 0.20
+anchor_right = 0.90
+anchor_bottom = 0.62
+theme_override_constants/separation = 24
+
+[node name="Wheel1" type="VBoxContainer" parent="LockView/Panel/Wheels"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Up" type="Button" parent="LockView/Panel/Wheels/Wheel1"]
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "▲"
+
+[node name="Digit" type="Label" parent="LockView/Panel/Wheels/Wheel1"]
+size_flags_vertical = 3
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 74
+
+[node name="Down" type="Button" parent="LockView/Panel/Wheels/Wheel1"]
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "▼"
+
+[node name="Wheel2" type="VBoxContainer" parent="LockView/Panel/Wheels"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Up" type="Button" parent="LockView/Panel/Wheels/Wheel2"]
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "▲"
+
+[node name="Digit" type="Label" parent="LockView/Panel/Wheels/Wheel2"]
+size_flags_vertical = 3
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 74
+
+[node name="Down" type="Button" parent="LockView/Panel/Wheels/Wheel2"]
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "▼"
+
+[node name="Wheel3" type="VBoxContainer" parent="LockView/Panel/Wheels"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Up" type="Button" parent="LockView/Panel/Wheels/Wheel3"]
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "▲"
+
+[node name="Digit" type="Label" parent="LockView/Panel/Wheels/Wheel3"]
+size_flags_vertical = 3
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 74
+
+[node name="Down" type="Button" parent="LockView/Panel/Wheels/Wheel3"]
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "▼"
+
+[node name="Wheel4" type="VBoxContainer" parent="LockView/Panel/Wheels"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Up" type="Button" parent="LockView/Panel/Wheels/Wheel4"]
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "▲"
+
+[node name="Digit" type="Label" parent="LockView/Panel/Wheels/Wheel4"]
+size_flags_vertical = 3
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 74
+
+[node name="Down" type="Button" parent="LockView/Panel/Wheels/Wheel4"]
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "▼"
+
+[node name="Error" type="Label" parent="LockView/Panel"]
+anchor_left = 0.05
+anchor_top = 0.63
+anchor_right = 0.95
+anchor_bottom = 0.71
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.42, 0.42, 1)
+
+[node name="Confirm" type="Button" parent="LockView/Panel"]
+anchor_left = 0.33
+anchor_top = 0.74
+anchor_right = 0.67
+anchor_bottom = 0.85
+focus_mode = 0
+text = "确认（F）"
+
+[node name="Controls" type="Label" parent="LockView/Panel"]
+anchor_left = 0.04
+anchor_top = 0.90
+anchor_right = 0.96
+anchor_bottom = 0.99
+text = "← → 选择    ↑ ↓ 调整"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 24
+
+[node name="ContentsView" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+visible = false
+
+[node name="Title" type="Label" parent="ContentsView"]
+anchor_left = 0.15
+anchor_top = 0.12
+anchor_right = 0.85
+anchor_bottom = 0.22
+text = "保险柜"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 42
+
+[node name="Record" type="Button" parent="ContentsView"]
+anchor_left = 0.20
+anchor_top = 0.37
+anchor_right = 0.45
+anchor_bottom = 0.63
+focus_mode = 0
+text = "查看唱片"
+
+[node name="Letter" type="Button" parent="ContentsView"]
+anchor_left = 0.55
+anchor_top = 0.37
+anchor_right = 0.80
+anchor_bottom = 0.63
+focus_mode = 0
+text = "阅读学姐的信"
+
+[node name="ItemView" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+visible = false
+
+[node name="Artwork" type="TextureRect" parent="ItemView"]
+anchor_left = 0.18
+anchor_top = 0.06
+anchor_right = 0.82
+anchor_bottom = 0.79
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="ItemView"]
+anchor_left = 0.1
+anchor_top = 0.81
+anchor_right = 0.9
+anchor_bottom = 0.87
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Continue" type="Button" parent="ItemView"]
+anchor_left = 0.39
+anchor_top = 0.89
+anchor_right = 0.61
+anchor_bottom = 0.96
+focus_mode = 0
+text = "继续（F）"
+
+[node name="LetterView" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+visible = false
+
+[node name="Paper" type="ColorRect" parent="LetterView"]
+anchor_left = 0.20
+anchor_top = 0.08
+anchor_right = 0.80
+anchor_bottom = 0.86
+color = Color(0.94, 0.90, 0.81, 1)
+mouse_filter = 2
+
+[node name="Scroll" type="ScrollContainer" parent="LetterView/Paper"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 44.0
+offset_top = 35.0
+offset_right = -44.0
+offset_bottom = -35.0
+horizontal_scroll_mode = 0
+
+[node name="Text" type="RichTextLabel" parent="LetterView/Paper/Scroll"]
+size_flags_horizontal = 3
+theme_override_colors/default_color = Color(0.10, 0.09, 0.08, 1)
+theme_override_font_sizes/normal_font_size = 32
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+text = ""
+
+[node name="Read" type="Button" parent="LetterView"]
+anchor_left = 0.38
+anchor_top = 0.89
+anchor_right = 0.62
+anchor_bottom = 0.96
+disabled = true
+focus_mode = 0
+text = "读完，返回（F）"
+
+[node name="Close" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -230.0
+offset_top = 20.0
+offset_right = -30.0
+offset_bottom = 75.0
+focus_mode = 0
+text = "返回（Esc）"

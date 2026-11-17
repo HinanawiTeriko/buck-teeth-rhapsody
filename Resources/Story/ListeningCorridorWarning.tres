@@ -5,6 +5,7 @@
 
 [sub_resource type="Resource" id="WarningLine"]
 script = ExtResource("line")
+Emotion = "平和"
 TextColor = Color(1, 0.25, 0.25, 1)
 Text = "（感觉再这样听下去…会有不好的事情发生…）"
 

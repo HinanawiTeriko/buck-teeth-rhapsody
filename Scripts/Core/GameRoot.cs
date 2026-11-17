@@ -1,5 +1,6 @@
 using Godot;
 using Nago.Contracts;
+using Nago.Audio;
 using Nago.Cutscenes;
 using Nago.Dialogue;
 using Nago.Effects;
@@ -45,8 +46,16 @@ public partial class GameRoot : Node
     public VisibilityMask VisibilityMask { get; private set; } = null!;
     /// <summary>固定在主场景中的技能控制器，负责能量、档位和外部效果请求。</summary>
     public SkillController Skills { get; private set; } = null!;
+    /// <summary>安全／附近怪物／索敌 BGM，自动让出剧情音乐。</summary>
+    public ExplorationMusic ExplorationMusic { get; private set; } = null!;
+    /// <summary>房间柜子及校长室桌下的 F 键躲藏状态。</summary>
+    public HidingService Hiding { get; private set; } = null!;
+    /// <summary>36 个固定刷新点中，本局选择当前可进入房间的八瓶豆奶。</summary>
+    public SoyMilkSpawner SoyMilkSpawner { get; private set; } = null!;
     /// <summary>供所有交互对象共享的服务访问上下文。</summary>
     public InteractionContext Context { get; private set; } = null!;
+    internal CabinetAutosave Autosave { get; private set; } = null!;
+    internal ConfigFile? PendingAutosave { get; set; }
     internal PrincipalOfficeChase PrincipalChase { get; private set; } = null!;
 
     /// <summary>按“查找节点 → 绑定依赖 → 进入初始区域 → 绑定蒙版”的顺序完成初始化。</summary>
@@ -66,8 +75,17 @@ public partial class GameRoot : Node
         Death = GetNode<DeathSequence>("Death");
         VisibilityMask = GetNode<VisibilityMask>("VisibilityMask");
         Skills = GetNode<SkillController>("Skills");
+        ExplorationMusic = GetNode<ExplorationMusic>("ExplorationMusic");
+        Hiding = GetNode<HidingService>("Hiding");
+        SoyMilkSpawner = GetNode<SoyMilkSpawner>("SoyMilkSpawner");
         PrincipalChase = GetNode<PrincipalOfficeChase>("PrincipalOfficeChase");
         Context = new InteractionContext(this);
+        Autosave = new CabinetAutosave(this);
+        using ConfigFile? checkpoint = PendingAutosave;
+        PendingAutosave = null;
+        if (checkpoint != null)
+            foreach (string flag in checkpoint.GetValue("progress", "flags", Array.Empty<string>()).AsStringArray())
+                State.SetFlag(flag);
 
         // 此时只建立引用，先让全部服务认识同一个状态节点，再允许玩家开始探索。
         Dialogue.Bind(State);
@@ -78,17 +96,22 @@ public partial class GameRoot : Node
         Skills.Bind(State);
         Interactions.Bind(Context);
         World.Bind(State, Transition, Interactions);
+        SoyMilkSpawner.Bind(World);
         World.Player.Bind(State);
+        World.Player.GetNode<PlayerAnimationAudio>("AnimationAudio").Bind(State);
+        World.Player.GetNode<AudioListener2D>("AudioListener2D").MakeCurrent();
+        foreach (Node node in GetTree().GetNodesInGroup(MonsterController.GroupName))
+            if (node is MonsterController monster)
+                monster.GetNode<MonsterAnimationAudio>("AnimationAudio").Bind(World, State);
+        ExplorationMusic.Bind(this);
+        Hiding.Bind(this);
         World.Areas["room_105"].GetNode<Classroom105Story>("Story").Bind(Context);
         World.Areas["room_205"].GetNode<MusicRoomPuzzle>("Piano").Bind(Context);
         World.Areas["hall"].GetNode<PrincipalOfficeStory>("Story").Bind(Context);
         PrincipalChase.Bind(this);
         foreach (CorridorArea corridor in World.Areas.Values.OfType<CorridorArea>())
             corridor.RightPassage?.Bind(this);
-        World.EnterInitialArea();
         Death.Bind(this);
-        // 初次传送与镜头边界已就绪，蒙版从正确的玩家画布位置开始显示。
-        VisibilityMask.Bind(World.Player);
         GetNode<MonsterWarningOverlay>("MonsterWarning").Bind(Context);
         foreach (StorySequence sequence in Cutscenes.GetChildren().OfType<StorySequence>())
             sequence.Bind(Context);
@@ -97,7 +120,28 @@ public partial class GameRoot : Node
         Skills.MaskProfileRequested += OnSkillMaskProfileRequested;
         Skills.MonsterDetectionMultiplierRequested += OnSkillMonsterDetectionMultiplierRequested;
         Hud.GetNode<SkillHud>("SkillHud").Bind(Skills);
+        if (checkpoint == null) World.EnterInitialArea();
+        else Autosave.Restore(checkpoint);
+        VisibilityMask.Bind(World.Player);
+        if (checkpoint == null && GetParent() == GetTree().Root) _ = ShowOpeningHintAsync();
     }
+
+    private async Task ShowOpeningHintAsync()
+    {
+        CancellationToken lifetime = State.Lifetime;
+        try
+        {
+            await Dialogue.ShowLinesAsync([new DialogueLine
+            {
+                Speaker = "作者",
+                Text = "记住按住shift疾跑，按下L开启/关闭技能。总之记住就对了",
+                PortraitPolicy = DialogueLine.PortraitDisplay.Hidden,
+            }], lifetime);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+    }
+
+    public override void _PhysicsProcess(double delta) => Autosave.Update();
 
     private void OnSkillMaskProfileRequested(string profileId) => VisibilityMask.SetMaskProfile(profileId);
 

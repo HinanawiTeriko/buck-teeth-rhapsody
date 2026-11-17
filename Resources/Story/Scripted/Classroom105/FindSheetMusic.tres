@@ -8,13 +8,13 @@ script = ExtResource("line")
 LineId = "Dialog_class_a_06"
 Speaker = "吴明视"
 Emotion = "苦笑"
-Text = "……算了。来教室不是为了看这些的。"
+Text = "算了。来教室不是为了看这些的。"
 
 [sub_resource type="Resource" id="Dialog_class_a_07"]
 script = ExtResource("line")
 LineId = "Dialog_class_a_07"
 Speaker = "吴明视"
-Emotion = "平和"
+Emotion = "疑惑"
 Text = "乐谱呢……"
 
 [resource]

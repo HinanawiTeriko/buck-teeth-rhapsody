@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://cqhjobsl3r1db"]
 
+[ext_resource type="PackedScene" path="res://Scenes/Audio/PlayerAnimationAudio.tscn" id="animation_audio"]
+
 [ext_resource type="Texture2D" uid="uid://bhdnd0niek3gn" path="res://Arts/Images/Players/player_idle/protag_breathe_01.png" id="2_yas7x"]
 [ext_resource type="Texture2D" uid="uid://dy7n0c0p0ts5n" path="res://Arts/Images/Players/player_idle/protag_breathe_02.png" id="3_bjw44"]
 [ext_resource type="Texture2D" uid="uid://bcugumeehufva" path="res://Arts/Images/Players/player_idle/protag_breathe_03.png" id="4_asbo5"]
@@ -1565,3 +1567,7 @@ frame_progress = 0.67339873
 position = Vector2(0, -261)
 scale = Vector2(1.3100009, 0.87000006)
 shape = SubResource("Capsule")
+
+[node name="AudioListener2D" type="AudioListener2D" parent="."]
+
+[node name="AnimationAudio" parent="." instance=ExtResource("animation_audio")]

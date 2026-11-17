@@ -1,3 +1,17 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# .NET build output and local IDE settings
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Godot export secrets stay on the local device
+export_credentials.cfg
+
+# Operating system metadata
+.DS_Store
+Thumbs.db

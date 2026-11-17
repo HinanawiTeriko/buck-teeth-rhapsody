@@ -42,7 +42,7 @@ public partial class MonsterWarningOverlay : CanvasLayer
                     || area.FloorIndex != player.Floor) continue;
 
                 bool pursuing = monster.Target == context.Player
-                    && (monster.State == MonsterState.Chasing || monster.IsPursuitPortalTransitionPending);
+                    && (monster.State is MonsterState.Chasing or MonsterState.SearchingHidingSpot || monster.IsPursuitPortalTransitionPending);
                 Warning warning;
                 if (pursuing)
                 {

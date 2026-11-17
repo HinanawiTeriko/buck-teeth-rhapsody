@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Inventory/ItemDefinition.cs" id="item"]
-[ext_resource type="Texture2D" path="res://Arts/Images/Rooms/MusicRoom/music_room.png" id="room"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Rooms/MusicRoom/music_room_add_rule_board.png" id="room"]
 
 [sub_resource type="AtlasTexture" id="blackboard"]
 atlas = ExtResource("room")

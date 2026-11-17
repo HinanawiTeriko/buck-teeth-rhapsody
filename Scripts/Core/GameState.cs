@@ -5,7 +5,7 @@ namespace Nago.Core;
 
 /// <summary>
 /// 保存会话内剧情标记，并通过独占句柄控制当前输入归属。
-/// 数据保存在内存中，不会因为区域切换丢失；本类尚不提供存档持久化。
+/// 剧情标记会随柜子自动存档保留。
 /// </summary>
 public partial class GameState : Node
 {
@@ -25,6 +25,8 @@ public partial class GameState : Node
     public bool CanExplore => Mode == GameplayMode.Exploration && !_lifetime.IsCancellationRequested;
     /// <summary>退出场景树时取消的共享令牌，所有长时间异步流程都应与其关联。</summary>
     public CancellationToken Lifetime => _lifetime.Token;
+
+    internal string[] CaptureFlags() => [.. _flags];
 
     /// <summary>查询剧情标记；空标识始终视为未设置。</summary>
     public bool HasFlag(string flag) => !string.IsNullOrWhiteSpace(flag) && _flags.Contains(flag);

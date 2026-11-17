@@ -2,6 +2,8 @@ using Godot;
 using Nago.Contracts;
 using Nago.Core;
 using Nago.Monsters;
+using Nago.Interaction;
+using Nago.Inventory;
 
 namespace Nago.Tests;
 
@@ -10,32 +12,63 @@ public partial class PlayerDeathTest : Node
 {
     public override async void _Ready()
     {
+        SceneTree tree = GetTree();
+        string savePath = $"user://test-cabinet-{Guid.NewGuid():N}.cfg";
         try
         {
-            await RunAsync();
+            await RunAsync(savePath);
             GD.Print("PLAYER DEATH PASSED");
-            GetTree().Quit();
+            tree.Quit();
         }
         catch (Exception exception)
         {
             GD.PushError($"PLAYER DEATH FAILED: {exception}");
-            GetTree().Quit(1);
+            tree.Quit(1);
         }
         finally
         {
             Input.ActionRelease("move_right");
+            if (Godot.FileAccess.FileExists(savePath)) DirAccess.RemoveAbsolute(savePath);
         }
     }
 
-    private async Task RunAsync()
+    private async Task RunAsync(string savePath)
     {
         GameRoot game = GetNode<GameRoot>("Game");
         var player = game.World.Player;
         player.DebugInvincible = false;
+        game.Autosave.SavePath = savePath;
+        var loadDialog = game.Death.GetNode<ConfirmationDialog>("LoadDialog");
+        await PressLoad();
+        Assert(loadDialog.Visible && GetTree().Paused && loadDialog.GetOkButton().Disabled,
+            "R pauses exploration and explains that there is no save.");
+        loadDialog.GetCancelButton().EmitSignal(BaseButton.SignalName.Pressed);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        Assert(!loadDialog.Visible && !GetTree().Paused, $"Cancel returns to exploration (visible={loadDialog.Visible}, paused={GetTree().Paused}).");
+
+        var startingPosition = player.GlobalPosition;
+        var cabinet = game.World.CurrentArea.GetInteractables().OfType<HidingSpot>().Single(spot => spot.Autosaves);
+        Assert(!game.World.Areas["hall"].GetNode<HidingSpot>("DeskHidingSpot").Autosaves,
+            "The desk in the principal’s office is excluded.");
+        game.State.SetFlag("test.saved");
+        var milk = GD.Load<ItemDefinition>("res://Resources/Items/SoyMilk.tres");
+        game.Inventory.TryAdd(milk, 2);
+        var selected = game.SoyMilkSpawner.SelectedPoints.Select(point => game.World.GetPathTo(point).ToString()).Order().ToArray();
+        game.SoyMilkSpawner.SelectedPoints[0].MarkPickedUp();
+        player.WarpTo(cabinet.InteractionPosition);
+        await Frames(8);
+        Assert(game.Autosave.HasSave, "Passing a cabinet saves without pressing F.");
+        game.State.SetFlag("test.unsaved");
+        game.Inventory.TryRemove(milk.ItemId);
+        await Frames(4);
+        player.WarpTo(startingPosition);
+        await Frames(4);
+
         var monster = game.World.GetNode<MonsterController>("Monsters/MainMonster");
         monster.RestartPatrolAtSpawn();
         var curtain = game.Death.GetNode<ColorRect>("Curtain");
         var video = game.Death.GetNode<VideoStreamPlayer>("Video");
+        var prompt = game.Death.GetNode<Label>("Prompt");
         string? videoPath = OS.GetCmdlineUserArgs().FirstOrDefault();
         if (videoPath != null) game.Death.DeathVideoStream = new VideoStreamTheora { File = videoPath };
 
@@ -107,6 +140,7 @@ public partial class PlayerDeathTest : Node
         await Frames(4);
         Assert(game.State.Mode == GameplayMode.Death && GetTree().Paused, "Overlapping collision shapes immediately lock and pause gameplay.");
         Assert(curtain.Visible && curtain.Color.A < 1.0f && !video.Visible, "The screen starts fading with the clip hidden.");
+        Assert(!prompt.Visible, "The death controls stay hidden until playback finishes.");
 
         Vector2 playerBefore = player.GlobalPosition;
         Vector2 monsterBefore = monster.GlobalPosition;
@@ -119,13 +153,45 @@ public partial class PlayerDeathTest : Node
 
         await ToSignal(GetTree().CreateTimer(0.85, processAlways: true, ignoreTimeScale: true), SceneTreeTimer.SignalName.Timeout);
         Assert(curtain.Color.IsEqualApprox(Colors.Black), "The screen reaches full black after one second.");
-        if (videoPath != null)
+        if (game.Death.DeathVideoStream != null)
         {
             Assert(video.Visible && video.IsPlaying(), "An assigned clip begins after the blackout.");
+            Assert(!prompt.Visible, "The death controls stay hidden during playback.");
             await ToSignal(video, VideoStreamPlayer.SignalName.Finished);
         }
-        Assert(!video.Visible && !video.IsPlaying() && GetTree().Paused && game.State.Mode == GameplayMode.Death,
-            "The death screen stays black while the clip is absent or after it finishes.");
+        Assert(prompt.Visible && !video.Visible && !video.IsPlaying() && GetTree().Paused && game.State.Mode == GameplayMode.Death,
+            "The death prompt appears on the black screen after playback.");
+
+        Input.ActionRelease("move_right");
+        SceneTree tree = GetTree();
+        var sceneChanged = new TaskCompletionSource();
+        Vector2 cabinetPosition = cabinet.InteractionPosition;
+        void OnSceneChanged() => sceneChanged.TrySetResult();
+        tree.SceneChanged += OnSceneChanged;
+        await PressLoad();
+        Assert(loadDialog.Visible && tree.Paused && !loadDialog.GetOkButton().Disabled, "R opens the load dialog after death.");
+        loadDialog.GetCancelButton().EmitSignal(BaseButton.SignalName.Pressed);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        Assert(!loadDialog.Visible && tree.Paused && prompt.Visible, "Cancel preserves the paused death screen.");
+        await PressLoad();
+        loadDialog.GetOkButton().EmitSignal(BaseButton.SignalName.Pressed);
+        await sceneChanged.Task;
+        tree.SceneChanged -= OnSceneChanged;
+        var restored = (GameRoot)tree.CurrentScene;
+        Assert(restored.State.CanExplore && !tree.Paused && restored.World.CurrentArea.AreaId == "room_201"
+            && restored.World.Player.GlobalPosition.IsEqualApprox(cabinetPosition), "Load resumes exploration at the last cabinet.");
+        Assert(restored.State.HasFlag("test.saved") && !restored.State.HasFlag("test.unsaved")
+            && restored.Inventory.GetQuantity(milk.ItemId) == 2, "Load rolls back flags and inventory.");
+        Assert(restored.SoyMilkSpawner.SelectedPoints.Count(point => point.IsPickedUp) == 1
+            && restored.SoyMilkSpawner.SelectedPoints.Select(point => restored.World.GetPathTo(point).ToString()).Order().SequenceEqual(selected),
+            "Load preserves the randomized milk locations and picked-up state.");
+    }
+
+    private async Task PressLoad()
+    {
+        using var load = new InputEventKey { Keycode = Key.R, Pressed = true };
+        Input.ParseInputEvent(load);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
     private static void Assert(bool condition, string message)

@@ -70,6 +70,8 @@ public partial class WorldController : Node2D, IWorldService
         Activate(area, spawn);
     }
 
+    internal void EnterAtCabinet(WorldAreaBase area, HidingSpot cabinet) => Activate(area, cabinet.InteractionPosition);
+
     /// <summary>只验证目标区域和到达点存在，不改变输入模式或世界状态。</summary>
     public bool HasDestination(string areaId, string spawnId) =>
         _areas.TryGetValue(areaId, out WorldAreaBase? area) && area.TryGetSpawn(spawnId, out _);

@@ -29,43 +29,14 @@
   "doors": [
     {
       "floor": 1,
-      "node": "Doors/Door01",
-      "source_pixel_x": 1000,
-      "world_x": 609.4808126410835,
-      "room": "WC1",
-      "mapping_pending": false
-    },
-    {
-      "floor": 1,
-      "node": "Doors/Door02",
-      "source_pixel_x": 2400,
-      "world_x": 1462.7539503386006,
-      "room": null,
-      "mapping_pending": true
-    },
-    {
-      "floor": 1,
-      "node": "Doors/Door03",
-      "source_pixel_x": 4600,
-      "world_x": 2803.6117381489844,
-      "room": null,
-      "mapping_pending": true
-    },
-    {
-      "floor": 1,
       "node": "Doors/Door04",
       "source_pixel_x": 8800,
       "world_x": 5363.431151241535,
       "room": "106",
-      "mapping_pending": false
-    },
-    {
-      "floor": 1,
-      "node": "Doors/Door05",
-      "source_pixel_x": 10350,
-      "world_x": 6308.126410835215,
-      "room": null,
-      "mapping_pending": true
+      "mapping_pending": false,
+      "teleport_enabled": true,
+      "interaction": "dialogue_before_assembly_then_portal",
+      "opening_flag": "story.sheet_music.assembled"
     },
     {
       "floor": 1,
@@ -73,39 +44,8 @@
       "source_pixel_x": 14030,
       "world_x": 8551.015801354402,
       "room": "105",
-      "mapping_pending": false
-    },
-    {
-      "floor": 1,
-      "node": "Doors/Door07",
-      "source_pixel_x": 17860,
-      "world_x": 10885.327313769752,
-      "room": "104",
-      "mapping_pending": false
-    },
-    {
-      "floor": 1,
-      "node": "Doors/Door08",
-      "source_pixel_x": 21920,
-      "world_x": 13359.819413092551,
-      "room": null,
-      "mapping_pending": true
-    },
-    {
-      "floor": 1,
-      "node": "Doors/Door09",
-      "source_pixel_x": 23750,
-      "world_x": 14475.169300225734,
-      "room": "103",
-      "mapping_pending": false
-    },
-    {
-      "floor": 1,
-      "node": "Doors/Door10",
-      "source_pixel_x": 28200,
-      "world_x": 17187.358916478555,
-      "room": "102",
-      "mapping_pending": false
+      "mapping_pending": false,
+      "teleport_enabled": true
     },
     {
       "floor": 1,
@@ -113,31 +53,9 @@
       "source_pixel_x": 30300,
       "world_x": 18467.268623024833,
       "room": "101",
-      "mapping_pending": false
-    },
-    {
-      "floor": 2,
-      "node": "Doors/Door01",
-      "source_pixel_x": 1000,
-      "world_x": 609.4808126410835,
-      "room": "WC2",
-      "mapping_pending": false
-    },
-    {
-      "floor": 2,
-      "node": "Doors/Door02",
-      "source_pixel_x": 2400,
-      "world_x": 1462.7539503386006,
-      "room": "207",
-      "mapping_pending": false
-    },
-    {
-      "floor": 2,
-      "node": "Doors/Door03",
-      "source_pixel_x": 4600,
-      "world_x": 2803.6117381489844,
-      "room": "206",
-      "mapping_pending": false
+      "mapping_pending": false,
+      "teleport_enabled": true,
+      "opening_flag": "story.classroom_106.recording_watched"
     },
     {
       "floor": 2,
@@ -145,15 +63,8 @@
       "source_pixel_x": 8800,
       "world_x": 5363.431151241535,
       "room": "hall",
-      "mapping_pending": false
-    },
-    {
-      "floor": 2,
-      "node": "Doors/Door05",
-      "source_pixel_x": 10350,
-      "world_x": 6308.126410835215,
-      "room": "Broadcast2",
-      "mapping_pending": false
+      "mapping_pending": false,
+      "teleport_enabled": true
     },
     {
       "floor": 2,
@@ -161,39 +72,8 @@
       "source_pixel_x": 14030,
       "world_x": 8551.015801354402,
       "room": "205",
-      "mapping_pending": false
-    },
-    {
-      "floor": 2,
-      "node": "Doors/Door07",
-      "source_pixel_x": 17860,
-      "world_x": 10885.327313769752,
-      "room": "204",
-      "mapping_pending": false
-    },
-    {
-      "floor": 2,
-      "node": "Doors/Door08",
-      "source_pixel_x": 21920,
-      "world_x": 13359.819413092551,
-      "room": null,
-      "mapping_pending": true
-    },
-    {
-      "floor": 2,
-      "node": "Doors/Door09",
-      "source_pixel_x": 23750,
-      "world_x": 14475.169300225734,
-      "room": "203",
-      "mapping_pending": false
-    },
-    {
-      "floor": 2,
-      "node": "Doors/Door10",
-      "source_pixel_x": 28200,
-      "world_x": 17187.358916478555,
-      "room": "202",
-      "mapping_pending": false
+      "mapping_pending": false,
+      "teleport_enabled": true
     },
     {
       "floor": 2,
@@ -201,7 +81,8 @@
       "source_pixel_x": 30300,
       "world_x": 18467.268623024833,
       "room": "201",
-      "mapping_pending": false
+      "mapping_pending": false,
+      "teleport_enabled": true
     }
   ],
   "room_layouts": {
@@ -232,6 +113,66 @@
         "arrival_id": "Door11",
         "floor_x": 18467.268623
       }
+    },
+    "101": {
+      "scene": "Scenes/World/Rooms/Room101.tscn",
+      "source_image": "Arts/Images/Rooms/Dorm/dorm_no_book.png",
+      "source_size": [
+        3600,
+        900
+      ],
+      "uniform_scale": 1.2,
+      "world_size": [
+        4320,
+        1080
+      ],
+      "walk_y": 1001.4108,
+      "walk_height_source": "Solids/Ground 碰撞形状上边缘；实时读取场景，此数值仅为接入记录",
+      "front_door_source_x": 290,
+      "front_door_local_x": 348,
+      "corridor_start": 18119.268623,
+      "floor_right_x": 22439.268623,
+      "has_back_door": false,
+      "extends_past_corridor": true,
+      "mapping": "floor_x = 18119.268623 + room_local_x",
+      "corridor_connection": {
+        "area_id": "corridor_1",
+        "arrival_id": "Door11",
+        "floor_x": 18467.268623
+      }
+    },
+    "106": {
+      "scene": "Scenes/World/Rooms/Room106.tscn",
+      "source_image": "Arts/Images/Rooms/ClassB/教室2.png",
+      "source_size": [
+        3600,
+        900
+      ],
+      "uniform_scale": 1.2,
+      "world_size": [
+        4320,
+        1080
+      ],
+      "walk_y": 1001.4108,
+      "front_door_local_x": 420,
+      "corridor_start": 4943.431151,
+      "floor_right_x": 9263.431151,
+      "has_back_door": false,
+      "extends_past_corridor": false,
+      "corridor_connection": {
+        "area_id": "corridor_1",
+        "arrival_id": "Door04",
+        "floor_x": 5363.431151
+      }
     }
-  }
+  },
+  "runtime_note": "2026-11-15：12 个无室内背景的空房间没有传送入口；106 随乐谱拼好开放，101 随视频剧情读完开放。205 前后门的 ArrivalOffset.X 为 24/-24，避免角色与墙重叠。坐标以当前场景为准。",
+  "teleport_room_ids": [
+    "101",
+    "105",
+    "106",
+    "201",
+    "205",
+    "hall"
+  ]
 }

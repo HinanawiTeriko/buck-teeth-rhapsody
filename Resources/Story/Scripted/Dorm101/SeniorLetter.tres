@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueData.cs" id="data"]
+[ext_resource type="Script" path="res://Scripts/Dialogue/DialogueLine.cs" id="line"]
+
+[sub_resource type="Resource" id="Letter"]
+script = ExtResource("line")
+LineId = "Letter_dorm_101_senior"
+Speaker = "袁游"
+PortraitPolicy = 2
+Text = "致亲爱的 吴明视 ：\n见字如面。这是给你的一点小礼物啦，希望你会喜欢。\n曾在诗经里读到，“兔曰明视”，那些被选作祭品的兔子，因为看得最清，所以叫“明视”。明视，我知道你一直不喜欢那些人给你起的外号，以至于不喜欢我喊你小兔。越是纯粹、越是独特的存在，似乎越要先承受被献祭的痛楚。你的敏感，你的才华，在那些平庸的恶意面前，成了原罪。但明视，错不在你。\n你很有天赋。你拥有那么宽广的音域，和独特美丽的咬字方式。每当你唱起歌来，哪怕只是轻轻哼着，都带着一种只属于你自己的、很美的风格。你天生就是要唱歌的。还记得我和你说过的吗，皇后乐队的主唱，他也是龅牙。爱他的人们叫他龅牙叔。龅牙不过就是龅牙，而兔子，兔子很可爱。不要管那些人说过的烂话。那些让你应激的杂音，总有一天，会被你放声高歌的声音彻底盖过去。不要让他们夺走你的声音，坚持唱下去，一直唱下去。总有一天，你会拥抱并不完美的自己，带着你的骄傲站上舞台。\n明视，我的大学离你最想考的那所音乐学院很近，听说是骑十分钟自行车就能到的那么近。\n那么，我们明年见呀，小兔。\n祝\n万事如意\n\n袁游"
+
+[resource]
+script = ExtResource("data")
+Lines = Array[ExtResource("line")]([SubResource("Letter")])

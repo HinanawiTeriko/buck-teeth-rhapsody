@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Audio/ExplorationMusic.cs" id="script"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/Musics/BGM/Place_Trigger-BGMname/Hall_normal-Surrounding.ogg" id="normal"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/Musics/BGM/Place_Trigger-BGMname/Hall_alarm-Wandering.ogg" id="alarm"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/Musics/BGM/Place_Trigger-BGMname/Hall_anxious-Anxious_Elements.ogg" id="anxious"]
+
+[node name="ExplorationMusic" type="Node"]
+process_mode = 3
+process_priority = 20
+script = ExtResource("script")
+StoryMusicPaths = Array[NodePath]([NodePath("../DormSecret"), NodePath("../World/Floors/Floor2/PrincipalOffice/Story/DoorCutscene/Music"), NodePath("../World/Floors/Floor1/Room106/Recording/Audio")])
+StoryPresentationPaths = Array[NodePath]([NodePath("../World/Floors/Floor1/Room106/Recording/Overlay/Video")])
+
+[node name="Normal" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("normal")
+volume_db = -14.0
+
+[node name="Alarm" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("alarm")
+volume_db = -14.0
+
+[node name="Anxious" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("anxious")
+volume_db = -14.0

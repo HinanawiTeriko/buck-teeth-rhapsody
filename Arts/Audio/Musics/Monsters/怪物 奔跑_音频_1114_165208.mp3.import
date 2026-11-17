@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bxqldlbnu7sgg"
+path="res://.godot/imported/怪物 奔跑_音频_1114_165208.mp3-21eeb5c99a57979c3701751cf34dc80e.mp3str"
+
+[deps]
+
+source_file="res://Arts/Audio/Musics/Monsters/怪物 奔跑_音频_1114_165208.mp3"
+dest_files=["res://.godot/imported/怪物 奔跑_音频_1114_165208.mp3-21eeb5c99a57979c3701751cf34dc80e.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

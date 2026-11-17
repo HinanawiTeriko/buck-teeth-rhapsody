@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/Interactable.tscn" id="base"]
+[ext_resource type="Script" path="res://Scripts/Interaction/HidingSpot.cs" id="script"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/柜子.png" id="cabinet"]
+[ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
+
+[sub_resource type="AtlasTexture" id="cabinet_crop"]
+atlas = ExtResource("cabinet")
+region = Rect2(768, 252, 936, 2907)
+filter_clip = true
+
+[node name="HideCabinet" instance=ExtResource("base")]
+script = ExtResource("script")
+DisplayName = "柜子"
+Autosaves = true
+InteractionRadius = 180.0
+
+[node name="Artwork" type="Sprite2D" parent="Visual"]
+position = Vector2(0, -385)
+scale = Vector2(0.265, 0.265)
+z_index = -8
+texture = SubResource("cabinet_crop")
+
+[node name="InteractionPrompt" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -200)
+scale = Vector2(0.034, 0.034)
+z_index = 21
+texture = ExtResource("prompt")

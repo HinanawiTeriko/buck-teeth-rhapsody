@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bi6e6dp7erroj"
+path="res://.godot/imported/主角 呼吸动画_音频_1114_181410.mp3-1776746078a73887b77db4dedd8b88d9.mp3str"
+
+[deps]
+
+source_file="res://Arts/Audio/Musics/Players/主角 呼吸动画_音频_1114_181410.mp3"
+dest_files=["res://.godot/imported/主角 呼吸动画_音频_1114_181410.mp3-1776746078a73887b77db4dedd8b88d9.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

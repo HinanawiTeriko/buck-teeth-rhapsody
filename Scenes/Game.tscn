@@ -22,6 +22,9 @@
 
 [ext_resource type="Script" path="res://Scripts/Interaction/PrincipalOfficeChase.cs" id="principal_chase"]
 [ext_resource type="Resource" path="res://Resources/Story/Scripted/MusicRoom205/Startled.tres" id="startled"]
+[ext_resource type="PackedScene" path="res://Scenes/Audio/ExplorationMusic.tscn" id="exploration_music"]
+[ext_resource type="Script" path="res://Scripts/Interaction/HidingService.cs" id="hiding_service"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/SoyMilkSpawner.tscn" id="soy_spawner"]
 
 [node name="Game" type="Node" unique_id=983017805]
 script = ExtResource("script")
@@ -63,3 +66,10 @@ script = ExtResource("dorm_secret")
 [node name="PrincipalOfficeChase" type="Node" parent="."]
 script = ExtResource("principal_chase")
 Startled = ExtResource("startled")
+
+[node name="ExplorationMusic" parent="." instance=ExtResource("exploration_music")]
+
+[node name="Hiding" type="Node" parent="."]
+script = ExtResource("hiding_service")
+
+[node name="SoyMilkSpawner" parent="." instance=ExtResource("soy_spawner")]

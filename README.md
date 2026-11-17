@@ -2,14 +2,42 @@
 
 Godot **4.7.2 Mono / C#**，目标框架 **.NET 10**。打开 `project.godot`，构建 C# 后按 **F5**；主场景是 `Scenes/Game.tscn`。
 
-团队速查入口：[项目规范与工作流](/home/teriko/Projects/games/nago-gamejam/docs/项目规范与工作流.md)，集中维护协作约定、目录职责、功能阅读路径、常见修改流程、验证命令与待确认事项。
+团队速查入口：[项目规范与工作流](docs/项目规范与工作流.md)，集中维护协作约定、目录职责、功能阅读路径、常见修改流程、验证命令与待确认事项。
 
-首次理解项目可先读[项目结构与阅读路线](/home/teriko/Projects/games/nago-gamejam/docs/项目结构与阅读路线.md)，其中包含场景包含树、基类／子类和模板关系，以及从按 F 到具体功能的调用路径。
+首次理解项目可先读[项目结构与阅读路线](docs/项目结构与阅读路线.md)，其中包含场景包含树、基类／子类和模板关系，以及从按 F 到具体功能的调用路径。
+
+探索音频已接入三种安全／附近怪物／索敌 BGM、玩家 walk／special_idle／idle 循环与怪物 walk／run 的距离衰减和左右声道；剧情音乐优先。默认附近与听音范围为同层 3000 世界像素，配置见[探索音频配置](docs/探索音频配置.md)。
 
 ```bash
 dotnet build nago-gamejam.csproj
 godot-mono --path .
 ```
+
+## 在新设备继续开发
+
+安装 Git、Godot **4.7.2 .NET（Mono）版**和 **.NET 10 SDK**，再克隆仓库。私有仓库需要使用有访问权限的 GitHub 账号认证；已配置 SSH 密钥时也可使用仓库的 SSH 地址。
+
+```bash
+git clone https://github.com/HinanawiTeriko/buck-teeth-rhapsody.git
+cd buck-teeth-rhapsody
+dotnet build nago-gamejam.csproj
+```
+
+用 Godot .NET 版打开克隆目录中的 `project.godot`，等待首次资源导入完成，再构建 C# 并按 F5。命令行中的 `godot-mono` 是本机引擎命令；其他设备可使用 Godot 编辑器或对应可执行文件。
+
+图片、音频、场景、代码以及 `.uid` 和 `.import` 文件都随 Git 同步；`.godot/` 导入缓存和构建产物由新设备重新生成。游戏检查点 `user://cabinet-autosave.cfg` 位于 Godot 用户数据目录，需要保留试玩进度时单独复制。Windows 导出还需安装与引擎版本对应的导出模板。
+
+切换设备前提交并推送当前改动，另一台设备开始开发前先拉取最新提交：
+
+```bash
+git add -A
+git commit -m "Describe the current changes"
+git push
+# 在另一台设备的项目目录中执行
+git pull --ff-only
+```
+
+## 基本操作
 
 **A / D、← / →** 横向移动，按住 **Shift** 并移动可跑步，**F** 交互。玩家行走与跑步分别播放 `walk` 和 `run`，默认移动速度分别为 420 和 840 世界像素／秒，跑速随 `MoveSpeed` 保持两倍。静止时播放 `idle`。静止满 2 秒后播放一次 `special_idle`，播完回到 `idle`。首次触发后，玩家须再次实际跑动，再停止 2 秒，才能再次触发。
 
@@ -58,6 +86,8 @@ game.VisibilityMask.SetMaskProfile("max");
 
 `Scenes/UI/DialogueBox.tscn` 是独立对话框场景。`DialoguePanel` 支持传入本次会话文本、运行时替换当前台词或追加台词；默认暂停场景树，也可以通过 `DialoguePausePolicy` 切换为只占用输入或允许世界继续运行。剧情文本资源放在 `Resources/Story/`。
 
+对话框共用预置 `DialoguePortrait.tscn` 显示右侧半身立绘，情绪映射在 Inspector 配置。平和使用最新 `平和.png`，疑惑使用已改名的原问号图，紧张／应激／苦笑用同名图，感动／悲哀用 `悲伤.png`。`DialogueLine.PortraitPolicy` 可指定按情绪换图、保留当前图或隐藏；纸条等只保留同段已有立绘，录音与行李箱首次提示隐藏。`SetCurrentLine` 替换整句元数据，结束和取消会清理立绘。
+
 `Scenes/Actors/Monster.tscn` 使用 `AnimatedSprite2D` 和可替换的 SpriteFrames。把任意数量的 `Scenes/World/MonsterPatrolMarker.tscn` 放到正式区域后，怪物会按 group 动态发现标记；巡逻／追击速度、仇恨距离、脱战距离、动画键和区域切换等待都可以在 Inspector 调整。怪物巡逻时播放 `walk`，追击时播放 `run`，默认 `ChaseSpeed` 为 600 世界像素／秒。
 
 玩家过门或上下楼时，只有同区、画面内且正在追击玩家的怪物才会沿玩家刚使用的入口跟随。玩家淡入淡出期间冻结怪物，过场结束后怪物才走向源入口，等待 `TransitionFollowDelay`，再从目标入口中心进入并按索敌范围重新确认仇恨。玩家提前折返时，怪物留在同区继续追击。
@@ -92,7 +122,7 @@ godot-mono --path . res://Tests/MonsterDialogueTest.tscn
 
 角色进入区域、待机和横向移动时，脚底均对齐该地板；镜头和视野蒙版跟随新的位置。门／楼梯的到达点、距离锚点和范围碰撞也随地板同步，无需同步修改每扇门的 Y。门根节点和美术的变换保留原配置，角色尺寸也保持原配置；演出或躲藏期间允许单独控制角色位置，恢复探索后重新站回地板。
 
-世界中预置 **17 个房间场景**：101–107、201–207、两层卫生间，以及二楼放映室（内部 ID `Broadcast2`）。所有房间、玩家、门／楼梯碰撞体、蒙版和固定界面宿主都保存于场景树，运行时不生成这些长期对象。旧色块背景、地面线及重复出生标记已经删除。201 已接入宿舍资产，其余房间暂只保留区域、入口与必要碰撞。
+世界中预置 **18 个房间场景**：101–107、201–207、两层卫生间、二楼放映室（内部 ID `Broadcast2`）及校长室。当前 201、205、105、106、101、校长室有室内资源；12 个空房间的双向传送配置和走廊未知入口已删除，楼梯保留。106 在乐谱拼好后开放，101 在 106 视频剧情读完后开放。所有长期节点预置于场景树。
 
 门牌能辨认的入口先连接到同名房间；未明确的无门牌门、其他房间后门、107 的对应关系等待设计方补充。201 已确认为只有前门，其后门节点已移除。其余待配置入口保留碰撞体，以 `InteractionEnabled = false` 及 `metadata/mapping_pending = true` 标记，不会误跳进其他房间。两层各 11 个画面门位均有独立节点，两层中央楼梯已对齐并互通。
 
@@ -171,16 +201,25 @@ godot-mono --path . res://Tests/MonsterDialogueTest.tscn
 
 固定交互对象先在房间或走廊场景中实例化模板，再配置资源并附加脚本。临时谜题会话允许由 PuzzleHost 实例化其已有 PackedScene，关闭后释放。`GameState` 使用一次性输入占用句柄防止探索、对话、谜题、演出和切换同时接收玩家操作。
 
+校长室的敲门资源与节奏配置位于 `Scenes/World/Rooms/PrincipalOffice.tscn` 的 `Story/DoorCutscene`：`KnockSound` 使用 `Arts/Audio/SFX/敲门_单声.ogg`，`SpeechDelaySeconds` 控制音乐开始到首次敲门前的等待，首声播完后显示「…谁？」。`KnockStartIntervalSeconds`、`KnockEndIntervalSeconds` 控制后续敲击开始之间的间隔，默认从 2.1 秒逐渐缩短至 0.3 秒，`KnockPeakLeadSeconds = 3` 使音乐最后 3 秒保持该间隔。`DoorSound.VolumeDb` 已从 -3 提高到 0（增加 3 dB）。保持单声资源不循环，使用预置 `DoorSound` 的四路叠加播放保留余音。音乐与后续敲门在设备特写期间继续播放。
+
+205 音乐室背景使用 `Arts/Images/Rooms/MusicRoom/music_room_add_rule_board.png`，原讲台守则交互已移至墙上公告栏 `Room205/RuleBoard`，水平位置约 1110。公告栏使用预置 `DialogueInteractable` 直接显示课堂守则，`110` 为红字，不打开物品特写；黑板的音高表特写使用相同的新背景资源。
+
 ## 验证
+
+105 拾取乐谱后出门会提示返回音乐室，205 最左谱架使用正式五片拼图，完成后单独展示乐谱特写。随后前往 106，拖放四拍音符解出 `7985`，直接进入 NPC-CG 视频剧情；读完后前往 101，按桌面划痕的长边数量输入 `1131`，领取唱片并阅读学姐的信。取消、重进保留进度，已拿物品不重复奖励。配置见[乐谱拼图配置](docs/乐谱拼图配置.md)与[106／101 剧情配置](docs/106与101剧情配置.md)。
 
 ```bash
 dotnet build nago-gamejam.csproj
 godot-mono --headless --editor --path . --quit
 godot-mono --headless --path . res://Tests/Integration.tscn
+godot-mono --headless --path . res://Tests/Fixtures/StaffNotePuzzleTest.tscn
+godot-mono --headless --path . res://Tests/Fixtures/Classroom106FlowTest.tscn
+godot-mono --headless --path . res://Tests/Fixtures/Dorm101EndingTest.tscn
 godot-mono --path . res://Tests/Fixtures/AssetImport.tscn --quit-after 8
 ```
 
-C# 构建 0 警告、0 错误；无界面测试通过 3616 项断言，实际图形测试通过 3692 项断言。已验证 201 的 4320 × 1080 素材映射、唯一前门往返、超出走廊范围的移动与楼层坐标、右侧碰撞边界、三套蒙版跟随，以及原有交互与界面生命周期。其他已手动调整的原型门位按配置验证到达点，不自动重摆；201 与楼梯额外验证切换前后楼层坐标一致。编辑器场景加载与测试输出均无 ERROR 或 WARNING。
+C# 构建 0 警告、0 错误；当前无界面集成通过 2317 项断言，实际图形集成通过 2397 项断言。音符拖放、106 视频、101 保险柜的无头和图形专项均通过；五片拼图、空房间清理与 205／校长室专项复测通过。205 前后门到达点向室内偏移 24 像素，消除玩家碰撞体与墙重叠导致的约 9 像素移动；门根位置和角色碰撞配置保留。编辑器场景加载与测试日志无 ERROR 或 WARNING。
 
 可保存引擎实际画面：
 

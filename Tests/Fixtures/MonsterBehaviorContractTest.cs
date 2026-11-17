@@ -82,9 +82,9 @@ public partial class MonsterBehaviorContractTest : Node
         Assert(dorm.AreaId == "room_201" && dorm.TryGetSpawn("Initial", out Vector2 spawn)
             && game.World.Player.GlobalPosition.IsEqualApprox(spawn), "Player spawns at the authored marker in 201.");
         Vector2 playerStart = game.World.Player.GlobalPosition;
-        PortalInteractable wc = corridor1.GetNode<PortalInteractable>("Doors/Door01");
+        var first = game.GetNode<MonsterPatrolMarker>("World/Monsters/PatrolMarkers/Marker01");
         Assert(monster.CurrentAreaId == corridor1.AreaId
-            && monster.GlobalPosition.IsEqualApprox(wc.InteractionPosition), "Monster spawns at the WC1 door in the corridor.");
+            && monster.GlobalPosition.IsEqualApprox(first.GlobalPosition), "Monster spawns at the first corridor patrol marker.");
 
         var markers = game.GetNode("World/Monsters/PatrolMarkers").GetChildren().OfType<MonsterPatrolMarker>()
             .Where(marker => marker.Enabled && marker.RouteId == monster.PatrolRouteId)
@@ -130,22 +130,22 @@ public partial class MonsterBehaviorContractTest : Node
     private async Task CheckCorridorPursuitAsync(GameRoot game, MonsterController monster, CorridorArea corridor)
     {
         Assert(await game.World.TravelAsync(corridor.AreaId, "Initial"), "The player moves to the first-floor spawn for the WC1 regression.");
-        PortalInteractable door = corridor.GetNode<PortalInteractable>("Doors/Door01");
+        Vector2 formerDoorPosition = corridor.GlobalPosition + new Vector2(609.48083f, corridor.WalkY);
         MonsterPatrolMarker firstMarker = game.GetNode<MonsterPatrolMarker>("World/Monsters/PatrolMarkers/Marker01");
         // 此用例保留全局标记的坐标推断，生产路线则显式配置各标记的 AreaId。
         firstMarker.AreaId = "";
-        firstMarker.GlobalPosition = door.InteractionPosition + new Vector2(190, 0);
-        monster.GlobalPosition = door.InteractionPosition + new Vector2(590, 0);
+        firstMarker.GlobalPosition = formerDoorPosition + new Vector2(190, 0);
+        monster.GlobalPosition = formerDoorPosition + new Vector2(590, 0);
         monster.Disengage();
         Vector2 playerStart = game.World.Player.GlobalPosition;
         Assert(game.World.Areas["room_WC1"].WorldBounds.HasPoint(firstMarker.GlobalPosition)
             && corridor.WorldBounds.HasPoint(firstMarker.GlobalPosition),
             "The patrol marker overlaps the corridor and WC1 bounds.");
 
-        await WaitUntil(() => monster.IsPortalTransitionPending || monster.GlobalPosition.X < door.InteractionPosition.X - 40, 420);
+        await WaitUntil(() => monster.IsPortalTransitionPending || monster.GlobalPosition.X < formerDoorPosition.X - 40, 420);
         Assert(!monster.IsPortalTransitionPending && monster.CurrentAreaId == corridor.AreaId,
             "The first corridor marker cannot route the monster through the WC1 portal.");
-        Assert(monster.GlobalPosition.X < door.InteractionPosition.X - 40 && monster.State == MonsterState.Chasing,
+        Assert(monster.GlobalPosition.X < formerDoorPosition.X - 40 && monster.State == MonsterState.Chasing,
             "The monster walks past the WC1 door while chasing the stationary player.");
         Assert(game.World.CurrentArea == corridor && game.World.Player.GlobalPosition.IsEqualApprox(playerStart),
             "The player stays at the original spawn without using a portal.");

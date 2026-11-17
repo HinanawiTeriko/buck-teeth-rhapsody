@@ -37,6 +37,8 @@ public partial class Room201PickupTest : Node
             "The corridor dialogue fixture is still installed without moving the player.");
         game.Transition.FadeDuration = 0;
         var pickup = game.World.CurrentArea.GetNode<PickupInteractable>("UnderBedSheetMusic");
+        // 此夹具专测床下道具的边缘 F 范围；新增柜子由躲藏专项验证，避免同一距离上的柜子接走模拟 F。
+        game.World.CurrentArea.GetNode<HidingSpot>("HideCabinet").InteractionEnabled = false;
         var suitcase = game.World.CurrentArea.GetNode<SuitcaseInteractable>("UnderBedSuitcase");
         var music = game.GetNode<AudioStreamPlayer>("DormSecret");
         var dialogue = game.Dialogue.GetNode<RichTextLabel>("DialogueBox/Panel/Margin/Lines/Text");
@@ -64,7 +66,7 @@ public partial class Room201PickupTest : Node
         await FramesAsync(4);
         Assert(game.Interactions.Focused == pickup && prompt.Visible && suitcasePrompt.Visible
             && Mathf.IsEqualApprox(prompt.SelfModulate.A, 1f) && Mathf.IsEqualApprox(suitcasePrompt.SelfModulate.A, 0.5f),
-            "Closer sheet music has the solid F; the suitcase has a dim F.");
+            $"Closer sheet music has the solid F; the suitcase has a dim F. Focus={game.Interactions.Focused?.Name}, sheet={prompt.Visible}/{prompt.SelfModulate}, suitcase={suitcasePrompt.Visible}/{suitcasePrompt.SelfModulate}.");
         await CaptureAsync("bed-sheet-music-prompt");
 
         player.WarpTo(suitcase.GlobalPosition + Vector2.Left * 125);
@@ -84,7 +86,7 @@ public partial class Room201PickupTest : Node
         Assert(controls.Text.Contains("Esc 退出"), "The password controls explain how to exit.");
         Press(Key.Escape);
         await WaitUntilAsync(() => game.State.CanExplore && !game.Dialogue.IsActive && !game.Interactions.IsExecuting);
-        Assert(!GetTree().Paused && suitcase.CanInteract(game.Context), "Esc closes an unsolved suitcase and returns input.");
+        Assert(!GetTree().Paused && suitcase.IsCoolingDown, "Esc closes an unsolved suitcase, returns input and starts its short cooldown.");
 
         bool alreadyTierTwo = OS.GetCmdlineUserArgs().Contains("--already-tier-two");
         var profile = (SkillProfile)game.Skills.Profile!.Duplicate();

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://kjdvdnr2sxfg"
+path="res://.godot/imported/怪物 待机_音频_1114_171618.mp3-34eff7e5cbcdbb11198ac7542abe6235.mp3str"
+
+[deps]
+
+source_file="res://Arts/Audio/Musics/Monsters/怪物 待机_音频_1114_171618.mp3"
+dest_files=["res://.godot/imported/怪物 待机_音频_1114_171618.mp3-34eff7e5cbcdbb11198ac7542abe6235.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

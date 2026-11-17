@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Inventory/ItemDefinition.cs" id="item"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/点多媒体开头.png" id="art"]
+
+[sub_resource type="AtlasTexture" id="screen"]
+atlas = ExtResource("art")
+region = Rect2(271, 164, 794, 465)
+filter_clip = true
+
+[resource]
+script = ExtResource("item")
+ItemId = "view.classroom_106.multimedia"
+DisplayName = "视频备份"
+Description = "需要密码。"
+CloseUpArtwork = SubResource("screen")

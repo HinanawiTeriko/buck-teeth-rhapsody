@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/HidingCabinet.tscn" id="hiding_spot"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/SoyMilkSpawnPoint.tscn" id="soy_spawn"]
+
 [ext_resource type="Script" path="res://Scripts/World/RoomArea.cs" id="script"]
 
 [ext_resource type="PackedScene" path="res://Scenes/Interaction/Portal.tscn" id="portal"]
@@ -8,7 +12,7 @@
 
 [ext_resource type="PackedScene" path="res://Scenes/World/RoomForeground.tscn" id="room_foreground"]
 
-[ext_resource type="Texture2D" path="res://Arts/Images/Rooms/MusicRoom/music_room.png" id="artwork"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Rooms/MusicRoom/music_room_add_rule_board.png" id="artwork"]
 
 [ext_resource type="Script" path="res://Scripts/Puzzles/MusicRoomPuzzle.cs" id="piano"]
 [ext_resource type="Resource" path="res://Resources/Story/Scripted/MusicRoom205/ColoredBlocks.tres" id="intro"]
@@ -23,8 +27,11 @@
 [ext_resource type="Resource" path="res://Resources/Items/MusicRoomBlackboard.tres" id="board_art"]
 [ext_resource type="Texture2D" path="res://Arts/Images/UI/press_F.png" id="prompt"]
 
-[ext_resource type="Resource" path="res://Resources/Items/MusicRoomLectern.tres" id="lectern_art"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/DialogueInteractable.tscn" id="dialogue_interactable"]
 [ext_resource type="Resource" path="res://Resources/Story/Scripted/MusicRoom205/LectureRules.tres" id="lecture_rules"]
+[ext_resource type="PackedScene" path="res://Scenes/Interaction/PuzzleInteractable.tscn" id="puzzle_interactable"]
+[ext_resource type="Script" path="res://Scripts/Interaction/MusicStandInteractable.cs" id="music_stand"]
+[ext_resource type="PackedScene" path="res://Scenes/Puzzles/SheetMusicAssembly.tscn" id="assembly"]
 
 [sub_resource type="RectangleShape2D" id="LeftWall"]
 resource_local_to_scene = true
@@ -57,6 +64,7 @@ InteractionId = "room_205:Front"
 TargetAreaId = "corridor_2"
 TargetSpawnId = "Door06"
 ArrivalId = "Front"
+ArrivalOffset = Vector2(24, 0)
 InteractionEnabled = true
 
 [node name="BackDoor" parent="Exits" instance=ExtResource("portal")]
@@ -66,6 +74,7 @@ InteractionId = "room_205:Back"
 TargetAreaId = "corridor_2"
 TargetSpawnId = "Door06"
 ArrivalId = "Back"
+ArrivalOffset = Vector2(-24, 0)
 
 [node name="Solids" type="StaticBody2D" parent="."]
 collision_layer = 1
@@ -110,17 +119,15 @@ scale = Vector2(0.034, 0.034)
 z_index = 22
 texture = ExtResource("prompt")
 
-[node name="Lectern" parent="." instance=ExtResource("interactable")]
-position = Vector2(735, 1020)
-script = ExtResource("board_script")
-InteractionId = "room_205:lectern"
-DisplayName = "讲台"
-Artwork = ExtResource("lectern_art")
+[node name="RuleBoard" parent="." instance=ExtResource("dialogue_interactable")]
+position = Vector2(1110, 1020)
+InteractionId = "room_205:rule_board"
+DisplayName = "公告栏"
 Dialogue = ExtResource("lecture_rules")
 
-[node name="InteractionPrompt" type="Sprite2D" parent="Lectern"]
+[node name="InteractionPrompt" type="Sprite2D" parent="RuleBoard"]
 visible = false
-position = Vector2(0, -145)
+position = Vector2(0, -430)
 scale = Vector2(0.034, 0.034)
 z_index = 22
 texture = ExtResource("prompt")
@@ -132,6 +139,23 @@ NoteSequence = PackedInt32Array(1, 3, 5, 7)
 Arrival = ExtResource("arrival")
 Introduction = ExtResource("intro")
 AfterKeys = ExtResource("after_keys")
+
+[node name="MusicStand" parent="." instance=ExtResource("puzzle_interactable")]
+position = Vector2(3385, 1020)
+script = ExtResource("music_stand")
+InteractionId = "room_205:music_stand"
+DisplayName = "乐谱架"
+RequiredFlag = "story.sheet_music.assembly_available"
+PuzzleScene = ExtResource("assembly")
+PuzzleId = "sheet_music_assembly"
+SolvedFlag = "story.sheet_music.assembled"
+
+[node name="InteractionPrompt" type="Sprite2D" parent="MusicStand"]
+visible = false
+position = Vector2(0, -300)
+scale = Vector2(0.034, 0.034)
+z_index = 22
+texture = ExtResource("prompt")
 
 [node name="PianoSound" type="AudioStreamPlayer" parent="Piano"]
 process_mode = 3
@@ -173,3 +197,31 @@ polygon = PackedVector2Array(2520, 970, 2835, 970, 2895, 1078, 2570, 1078)
 visible = false
 color = Color(1, 0.92, 0.64, 0.53)
 polygon = PackedVector2Array(2835, 970, 3185, 970, 3275, 1078, 2895, 1078)
+
+[node name="SoyMilkSpawns" type="Node2D" parent="."]
+
+[node name="Point1" parent="SoyMilkSpawns" instance=ExtResource("soy_spawn")]
+position = Vector2(650.000, 1020.0000)
+InteractionId = "room205:soy_spawn_1"
+metadata/spawn_point = true
+
+[node name="Artwork" parent="SoyMilkSpawns/Point1"]
+position = Vector2(0, -66)
+
+[node name="InteractionPrompt" parent="SoyMilkSpawns/Point1"]
+position = Vector2(0, -166)
+
+[node name="Point2" parent="SoyMilkSpawns" instance=ExtResource("soy_spawn")]
+position = Vector2(2700.000, 1020.0000)
+InteractionId = "room205:soy_spawn_2"
+metadata/spawn_point = true
+
+[node name="Artwork" parent="SoyMilkSpawns/Point2"]
+position = Vector2(0, -66)
+
+[node name="InteractionPrompt" parent="SoyMilkSpawns/Point2"]
+position = Vector2(0, -166)
+
+[node name="HideCabinet" parent="." instance=ExtResource("hiding_spot")]
+position = Vector2(3110.4, 995)
+InteractionId = "room_205:hiding"

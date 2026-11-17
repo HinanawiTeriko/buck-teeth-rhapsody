@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Audio/PlayerAnimationAudio.cs" id="script"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/Musics/Players/player_walking_vorbis.ogg" id="walk"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/Musics/Players/主角 呼吸动画_音频_1114_181410.mp3" id="special_idle"]
+[ext_resource type="AudioStream" path="res://Arts/Audio/Musics/Players/主角 待机_音频_1114_180510.mp3" id="idle"]
+
+[node name="AnimationAudio" type="Node"]
+process_mode = 3
+process_priority = 10
+script = ExtResource("script")
+
+[node name="Walk" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("walk")
+volume_db = -8.0
+
+[node name="SpecialIdle" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("special_idle")
+volume_db = -10.0
+
+[node name="Idle" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("idle")
+volume_db = -12.0

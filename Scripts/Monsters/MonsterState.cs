@@ -8,6 +8,8 @@ public enum MonsterState
     Chasing,
     TransitionToPortal,
     TransitionWaiting,
+    SearchingHidingSpot,
+    HiddenTargetLost,
 }
 
 /// <summary>巡逻点的选择方式；路线由场景中的 MonsterPatrolMarker 节点决定。</summary>

@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Puzzles/StaffNotePuzzle.cs" id="script"]
+[ext_resource type="Theme" path="res://Resources/UI/PrototypeTheme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Masks/mask_五线谱.png" id="mask"]
+[ext_resource type="Texture2D" path="res://Arts/Images/Objects/音符.png" id="note"]
+[ext_resource type="Shader" path="res://Shaders/WhitePaperCutout.gdshader" id="cutout"]
+
+[sub_resource type="AtlasTexture" id="NoteArtwork"]
+atlas = ExtResource("note")
+region = Rect2(1074, 1144, 103, 314)
+filter_clip = true
+
+[sub_resource type="ShaderMaterial" id="NoteCutout"]
+shader = ExtResource("cutout")
+
+[node name="StaffNotePuzzle" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+PuzzleId = "staff_note_106"
+Fullscreen = true
+Combination = "7985"
+CanvasSize = Vector2(2840, 1620)
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.025, 0.018, 0.12, 1)
+
+[node name="Frame" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Stage" type="Node2D" parent="Frame"]
+
+[node name="Artwork" type="TextureRect" parent="Frame/Stage"]
+offset_right = 2840.0
+offset_bottom = 1620.0
+mouse_filter = 2
+texture = ExtResource("mask")
+expand_mode = 1
+
+[node name="Staff" type="Control" parent="Frame/Stage"]
+offset_left = 565.0
+offset_top = 577.0
+offset_right = 2275.0
+offset_bottom = 1045.0
+mouse_filter = 2
+
+[node name="Beat1" type="Marker2D" parent="Frame/Stage/Staff"]
+position = Vector2(213.75, 0)
+
+[node name="Beat2" type="Marker2D" parent="Frame/Stage/Staff"]
+position = Vector2(641.25, 0)
+
+[node name="Beat3" type="Marker2D" parent="Frame/Stage/Staff"]
+position = Vector2(1068.75, 0)
+
+[node name="Beat4" type="Marker2D" parent="Frame/Stage/Staff"]
+position = Vector2(1496.25, 0)
+
+[node name="Notes" type="Node2D" parent="Frame/Stage"]
+
+[node name="Note1" type="Node2D" parent="Frame/Stage/Notes"]
+position = Vector2(704, 377)
+z_index = 2
+
+[node name="Artwork" type="Sprite2D" parent="Frame/Stage/Notes/Note1"]
+position = Vector2(-51, -273)
+texture = SubResource("NoteArtwork")
+material = SubResource("NoteCutout")
+centered = false
+
+[node name="Note2" type="Node2D" parent="Frame/Stage/Notes"]
+position = Vector2(1593, 379)
+z_index = 2
+
+[node name="Artwork" type="Sprite2D" parent="Frame/Stage/Notes/Note2"]
+position = Vector2(-51, -273)
+texture = SubResource("NoteArtwork")
+material = SubResource("NoteCutout")
+centered = false
+
+[node name="Note3" type="Node2D" parent="Frame/Stage/Notes"]
+position = Vector2(1125, 1417)
+z_index = 2
+
+[node name="Artwork" type="Sprite2D" parent="Frame/Stage/Notes/Note3"]
+position = Vector2(-51, -273)
+texture = SubResource("NoteArtwork")
+material = SubResource("NoteCutout")
+centered = false
+
+[node name="Note4" type="Node2D" parent="Frame/Stage/Notes"]
+position = Vector2(2104, 1427)
+z_index = 2
+
+[node name="Artwork" type="Sprite2D" parent="Frame/Stage/Notes/Note4"]
+position = Vector2(-51, -273)
+texture = SubResource("NoteArtwork")
+material = SubResource("NoteCutout")
+centered = false
+
+[node name="Close" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -230.0
+offset_top = 25.0
+offset_right = -40.0
+offset_bottom = 80.0
+text = "返回（Esc）"
